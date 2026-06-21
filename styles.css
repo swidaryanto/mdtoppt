@@ -1764,6 +1764,11 @@ body.presenting .slide-nav .btn-nav:hover:not(:disabled) {
         transition: none;
         transform: none;
     }
+
+    .mermaid[data-loading]::after {
+        animation: none;
+        border-top-color: var(--stage-muted);
+    }
 }
 
 /* ── 1F. Focus Visible on Thumbs ─────────────────────────────── */
