@@ -140,6 +140,11 @@ function showToast(button, message, duration = 1400) {
 
   const prev = target.textContent;
   target.textContent = message;
+
+  // Announce to screen readers
+  const liveRegion = document.getElementById("toast-live");
+  if (liveRegion) liveRegion.textContent = message;
+
   window.setTimeout(() => {
     target.textContent = prev;
     delete button.dataset.originalText;
@@ -234,6 +239,10 @@ function renderStage() {
   renderMermaidDiagrams(elements.slideStage);
 
   elements.slidePosition.textContent = `${state.currentIndex + 1} / ${state.slides.length}`;
+  
+  // Dynamic aria-label for screen readers
+  elements.slideStage.setAttribute("aria-label",
+    `Slide ${state.currentIndex + 1} of ${state.slides.length}`);
 
   updateSpeakerNotes(slide);
   elements.prevButton.disabled = state.currentIndex === 0;
@@ -245,6 +254,9 @@ async function renderMermaidDiagrams(container) {
   if (!diagrams.length) {
     return;
   }
+
+  // Show loading state
+  diagrams.forEach(d => d.setAttribute("data-loading", ""));
 
   try {
     const mermaid = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
@@ -265,9 +277,13 @@ async function renderMermaidDiagrams(container) {
     await mermaid.default.run({ nodes: diagrams });
   } catch {
     diagrams.forEach((diagram) => {
+      diagram.removeAttribute("data-loading");
       diagram.classList.add("mermaid-fallback");
     });
   }
+
+  // Remove loading state after render
+  diagrams.forEach(d => d.removeAttribute("data-loading"));
 }
 
 function syncActiveThumbIntoView() {
@@ -381,29 +397,53 @@ function initDropdowns() {
 
   dropdowns.forEach((dropdown) => {
     const trigger = dropdown.querySelector("[data-dropdown-trigger]");
+    const menu = dropdown.querySelector("[data-dropdown-menu]");
+
+    // Set initial ARIA
+    trigger.setAttribute("aria-expanded", "false");
+    if (menu) {
+      trigger.setAttribute("aria-haspopup", "true");
+      menu.setAttribute("role", "menu");
+      menu.querySelectorAll(".dropdown-item").forEach(item => {
+        item.setAttribute("role", "menuitem");
+      });
+    }
 
     trigger.addEventListener("click", (e) => {
       e.stopPropagation();
       const isOpen = dropdown.hasAttribute("data-open");
 
       // Close all other dropdowns
-      dropdowns.forEach((d) => d.removeAttribute("data-open"));
+      dropdowns.forEach((d) => {
+        d.removeAttribute("data-open");
+        const t = d.querySelector("[data-dropdown-trigger]");
+        if (t) t.setAttribute("aria-expanded", "false");
+      });
 
       if (!isOpen) {
         dropdown.setAttribute("data-open", "");
+        trigger.setAttribute("aria-expanded", "true");
       }
     });
   });
 
   // Close dropdowns on outside click
   document.addEventListener("click", () => {
-    dropdowns.forEach((d) => d.removeAttribute("data-open"));
+    dropdowns.forEach((d) => {
+      d.removeAttribute("data-open");
+      const t = d.querySelector("[data-dropdown-trigger]");
+      if (t) t.setAttribute("aria-expanded", "false");
+    });
   });
 
   // Close dropdowns on Escape
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      dropdowns.forEach((d) => d.removeAttribute("data-open"));
+      dropdowns.forEach((d) => {
+        d.removeAttribute("data-open");
+        const t = d.querySelector("[data-dropdown-trigger]");
+        if (t) t.setAttribute("aria-expanded", "false");
+      });
     }
   });
 
@@ -544,21 +584,11 @@ function bindPresentationEvents() {
     render();
   });
 
-  elements.presentButton.addEventListener("click", async () => {
-    document.body.classList.toggle("presenting");
-
+  elements.presentButton.addEventListener("click", () => {
     if (document.body.classList.contains("presenting")) {
-      try {
-        if (document.fullscreenElement !== document.documentElement) {
-          await document.documentElement.requestFullscreen();
-        }
-      } catch {
-        // Fullscreen can fail silently
-      }
+      exitPresentMode();
     } else {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      }
+      enterPresentMode();
     }
   });
 
@@ -567,26 +597,76 @@ function bindPresentationEvents() {
       !document.fullscreenElement &&
       document.body.classList.contains("presenting")
     ) {
-      document.body.classList.remove("presenting");
+      exitPresentMode();
     }
   });
+}
 
+/* ── Present Mode ────────────────────────────────────────────── */
+
+function enterPresentMode() {
+  document.body.classList.add("presenting");
+  document.querySelector(".editor-panel")?.setAttribute("inert", "");
+  document.querySelector(".top-bar")?.setAttribute("inert", "");
+  document.querySelector(".slide-strip-wrap")?.setAttribute("inert", "");
+
+  // Show exit hint
+  const hint = document.createElement("div");
+  hint.className = "present-hint";
+  hint.textContent = "Press Esc to exit · ← → to navigate";
+  document.body.appendChild(hint);
+  hint.addEventListener("animationend", () => hint.remove());
+
+  try {
+    if (document.fullscreenElement !== document.documentElement) {
+      document.documentElement.requestFullscreen();
+    }
+  } catch {}
+}
+
+function exitPresentMode() {
+  document.body.classList.remove("presenting");
+  document.querySelector(".editor-panel")?.removeAttribute("inert");
+  document.querySelector(".top-bar")?.removeAttribute("inert");
+  document.querySelector(".slide-strip-wrap")?.removeAttribute("inert");
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  }
+}
+
+/* ── Keyboard Shortcuts ──────────────────────────────────────── */
+
+function bindKeyboardShortcuts() {
   window.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      document.body.classList.contains("presenting")
-    ) {
-      document.body.classList.remove("presenting");
-      if (document.fullscreenElement) {
-        document.exitFullscreen();
+    const isEditing = document.activeElement === elements.markdownInput;
+    const isPresenting = document.body.classList.contains("presenting");
+
+    // Present mode: handle everything
+    if (isPresenting) {
+      if (event.key === "Escape") {
+        exitPresentMode();
+        return;
+      }
+      if (event.key === "ArrowRight" || event.key === " ") {
+        event.preventDefault();
+        elements.nextButton.click();
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        elements.prevButton.click();
+        return;
       }
       return;
     }
 
+    // Edit mode: skip if typing in textarea
+    if (isEditing) return;
+
     if (event.key === "ArrowRight") {
       elements.nextButton.click();
     }
-
     if (event.key === "ArrowLeft") {
       elements.prevButton.click();
     }
@@ -596,9 +676,13 @@ function bindPresentationEvents() {
 /* ── Speaker Notes Toggle ─────────────────────────────────────── */
 
 function bindNotesToggle() {
+  elements.notesToggle.setAttribute("aria-expanded", "false");
+  elements.notesToggle.setAttribute("aria-controls", "speaker-notes");
+  
   elements.notesToggle.addEventListener("click", () => {
     state.notesOpen = !state.notesOpen;
     elements.speakerNotes.hidden = !state.notesOpen;
+    elements.notesToggle.setAttribute("aria-expanded", String(state.notesOpen));
     elements.notesToggle.parentElement.classList.toggle(
       "notes-open",
       state.notesOpen,
@@ -609,9 +693,13 @@ function bindNotesToggle() {
 /* ── Help Toggle ──────────────────────────────────────────────── */
 
 function bindHelpToggle() {
+  elements.helpToggle.setAttribute("aria-expanded", "false");
+  elements.helpToggle.setAttribute("aria-controls", "help-panel");
+  
   elements.helpToggle.addEventListener("click", () => {
     state.helpOpen = !state.helpOpen;
     elements.helpPanel.hidden = !state.helpOpen;
+    elements.helpToggle.setAttribute("aria-expanded", String(state.helpOpen));
   });
 }
 
@@ -638,17 +726,98 @@ function bindDropZoneEvents() {
   });
 }
 
+/* ── Toast Live Region ────────────────────────────────────────── */
+
+function initToastLiveRegion() {
+  const region = document.createElement("div");
+  region.id = "toast-live";
+  region.setAttribute("aria-live", "assertive");
+  region.setAttribute("aria-atomic", "true");
+  region.className = "sr-only";
+  document.body.appendChild(region);
+}
+
+/* ── App Theme (Dark Mode) ───────────────────────────────────── */
+
+function initAppTheme() {
+  const saved = localStorage.getItem("mdppt-app-theme");
+  if (saved) {
+    document.documentElement.dataset.appTheme = saved;
+  } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    document.documentElement.dataset.appTheme = "dark";
+  }
+
+  // Add toggle button to top-bar-actions
+  const actions = document.querySelector(".top-bar-actions");
+  const spacer = actions.querySelector(".top-bar-spacer");
+  
+  const toggleBtn = document.createElement("button");
+  toggleBtn.className = "btn btn-ghost";
+  toggleBtn.type = "button";
+  toggleBtn.id = "app-theme-toggle";
+  toggleBtn.setAttribute("aria-label", "Toggle dark mode");
+  toggleBtn.innerHTML = `<svg class="icon" viewBox="0 0 20 20" fill="currentColor">
+      <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/>
+  </svg>`;
+  
+  spacer.before(toggleBtn);
+  
+  toggleBtn.addEventListener("click", () => {
+    const isDark = document.documentElement.dataset.appTheme === "dark";
+    document.documentElement.dataset.appTheme = isDark ? "light" : "dark";
+    localStorage.setItem("mdppt-app-theme", isDark ? "light" : "dark");
+  });
+}
+
+/* ── Resize Handle ───────────────────────────────────────────── */
+
+function initResizeHandle() {
+  const handle = document.querySelector(".resize-handle");
+  if (!handle) return;
+  
+  const editor = document.querySelector(".editor-panel");
+  let isResizing = false;
+
+  handle.addEventListener("mousedown", (e) => {
+    isResizing = true;
+    handle.classList.add("active");
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    e.preventDefault();
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!isResizing) return;
+    const newWidth = Math.max(280, Math.min(600, e.clientX));
+    editor.style.width = newWidth + "px";
+    editor.style.flex = "none";
+  });
+
+  document.addEventListener("mouseup", () => {
+    if (isResizing) {
+      isResizing = false;
+      handle.classList.remove("active");
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    }
+  });
+}
+
 /* ── Init ─────────────────────────────────────────────────────── */
 
 function init() {
+  initToastLiveRegion();
+  initAppTheme();
   populateThemeSelect();
   initDropdowns();
   bindEditorEvents();
   bindExportEvents();
   bindPresentationEvents();
+  bindKeyboardShortcuts();
   bindNotesToggle();
   bindHelpToggle();
   bindDropZoneEvents();
+  initResizeHandle();
   restoreInitialSession();
   render();
 }
