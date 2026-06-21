@@ -32,6 +32,8 @@
                             class="btn btn-ghost dropdown-trigger"
                             data-dropdown-trigger
                             type="button"
+                            aria-expanded="false"
+                            aria-haspopup="true"
                         >
                             <svg
                                 class="icon"
@@ -63,8 +65,8 @@
                                 />
                             </svg>
                         </button>
-                        <div class="dropdown-menu" data-dropdown-menu>
-                            <label class="dropdown-item" for="markdown-file">
+                        <div class="dropdown-menu" data-dropdown-menu role="menu">
+                            <label class="dropdown-item" for="markdown-file" role="menuitem">
                                 <svg
                                     class="icon"
                                     viewBox="0 0 20 20"
@@ -88,7 +90,7 @@
                                 type="file"
                                 accept=".md,text/markdown"
                             />
-                            <label class="dropdown-item" for="session-file">
+                            <label class="dropdown-item" for="session-file" role="menuitem">
                                 <svg
                                     class="icon"
                                     viewBox="0 0 20 20"
@@ -111,6 +113,7 @@
                                 class="dropdown-item"
                                 id="export-session"
                                 type="button"
+                                role="menuitem"
                             >
                                 <svg
                                     class="icon"
@@ -128,6 +131,7 @@
                                 class="dropdown-item"
                                 id="load-sample"
                                 type="button"
+                                role="menuitem"
                             >
                                 <svg
                                     class="icon"
@@ -165,6 +169,8 @@
                             class="btn btn-ghost dropdown-trigger"
                             data-dropdown-trigger
                             type="button"
+                            aria-expanded="false"
+                            aria-haspopup="true"
                         >
                             <span id="theme-label">Warm Paper</span>
                             <svg class="chevron" viewBox="0 0 10 6">
@@ -182,6 +188,7 @@
                             class="dropdown-menu"
                             data-dropdown-menu
                             id="theme-menu"
+                            role="menu"
                         ></div>
                     </div>
 
@@ -209,6 +216,8 @@
                             class="btn btn-ghost dropdown-trigger"
                             data-dropdown-trigger
                             type="button"
+                            aria-expanded="false"
+                            aria-haspopup="true"
                         >
                             <svg
                                 class="icon"
@@ -244,11 +253,12 @@
                                 />
                             </svg>
                         </button>
-                        <div class="dropdown-menu" data-dropdown-menu>
+                        <div class="dropdown-menu" data-dropdown-menu role="menu">
                             <button
                                 class="dropdown-item"
                                 id="export-markdown"
                                 type="button"
+                                role="menuitem"
                             >
                                 <svg
                                     class="icon"
@@ -267,6 +277,7 @@
                                 class="dropdown-item"
                                 id="export-pptx"
                                 type="button"
+                                role="menuitem"
                             >
                                 <svg
                                     class="icon"
@@ -290,6 +301,7 @@
                                 class="dropdown-item"
                                 id="print-deck"
                                 type="button"
+                                role="menuitem"
                             >
                                 <svg
                                     class="icon"
@@ -337,6 +349,8 @@
                             id="toggle-help"
                             type="button"
                             title="Markdown syntax help"
+                            aria-expanded="false"
+                            aria-controls="help-panel"
                         >
                             <svg
                                 class="icon"
@@ -398,10 +412,16 @@
                                 <code>:::notes ... :::</code
                                 ><span>Speaker notes</span>
                             </div>
+                            <div class="help-item">
+                                <code>← →</code><span>Navigate slides</span>
+                            </div>
+                            <div class="help-item">
+                                <code>Esc</code><span>Exit present mode</span>
+                            </div>
                         </div>
                     </div>
 
-                    <div id="drop-zone" class="drop-zone">
+                    <div id="drop-zone" class="drop-zone" role="region" aria-label="Markdown file drop zone. Drag and drop a .md file or use the Upload button.">
                         <textarea
                             id="markdown-input"
                             spellcheck="false"
@@ -410,6 +430,8 @@
                         ></textarea>
                     </div>
                 </aside>
+
+                <div class="resize-handle" role="separator" aria-label="Resize editor panel" tabindex="0"></div>
 
                 <!-- Presentation Panel -->
                 <main class="presentation-panel">
@@ -420,6 +442,7 @@
                                 id="slide-stage"
                                 class="slide-stage"
                                 aria-live="polite"
+                                aria-label="Slide preview"
                             ></article>
                         </section>
 
@@ -444,6 +467,8 @@
                                 </svg>
                             </button>
                             <span class="slide-counter" id="slide-position"
+                                aria-live="polite"
+                                aria-atomic="true"
                                 >0 / 0</span
                             >
                             <button
@@ -474,6 +499,8 @@
                             class="speaker-notes-toggle"
                             id="notes-toggle"
                             type="button"
+                            aria-expanded="false"
+                            aria-controls="speaker-notes"
                         >
                             <svg
                                 class="icon"
