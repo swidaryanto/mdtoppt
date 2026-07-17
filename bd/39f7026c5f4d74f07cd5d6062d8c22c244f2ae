@@ -1,0 +1,22 @@
+index.html
+  s_95e1ffcbe210e8::t_7a95fc4bc92a65 128
+  s_95e1ffcbe210e8::t_9f95b6545e9776 161
+  s_95e1ffcbe210e8::t_9f584dd3a9ec08 105
+  s_95e1ffcbe210e8::t_a7f43606328dd7 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "bd39f7026c5f4d74f07cd5d6062d8c22c244f2ae",
+  "prompts": {},
+  "sessions": {
+    "s_95e1ffcbe210e8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_090067069ffe1m0ZMG0O22nCGx",
+        "model": "hy3-free"
+      },
+      "human_author": "Septian. <53956727+swidaryanto@users.noreply.github.com>"
+    }
+  }
+}
