@@ -706,21 +706,28 @@ function bindHelpToggle() {
 /* ── Drop Zone ────────────────────────────────────────────────── */
 
 function bindDropZoneEvents() {
-  ["dragenter", "dragover"].forEach((eventName) => {
-    elements.dropZone.addEventListener(eventName, (event) => {
-      event.preventDefault();
-      elements.dropZone.classList.add("drag-over");
-    });
+  let dragCounter = 0;
+
+  elements.dropZone.addEventListener("dragenter", (event) => {
+    event.preventDefault();
+    dragCounter++;
+    elements.dropZone.classList.add("drag-over");
   });
 
-  ["dragleave", "dragend", "drop"].forEach((eventName) => {
-    elements.dropZone.addEventListener(eventName, (event) => {
-      event.preventDefault();
+  elements.dropZone.addEventListener("dragover", (event) => {
+    event.preventDefault();
+  });
+
+  elements.dropZone.addEventListener("dragleave", (event) => {
+    dragCounter--;
+    if (dragCounter === 0) {
       elements.dropZone.classList.remove("drag-over");
-    });
+    }
   });
 
   elements.dropZone.addEventListener("drop", async (event) => {
+    dragCounter = 0;
+    elements.dropZone.classList.remove("drag-over");
     const [file] = event.dataTransfer.files;
     await loadMarkdownFile(file);
   });
@@ -775,7 +782,7 @@ function initResizeHandle() {
   const handle = document.querySelector(".resize-handle");
   if (!handle) return;
   
-  const editor = document.querySelector(".editor-panel");
+  const mainContent = document.querySelector(".main-content");
   let isResizing = false;
 
   handle.addEventListener("mousedown", (e) => {
@@ -789,8 +796,7 @@ function initResizeHandle() {
   document.addEventListener("mousemove", (e) => {
     if (!isResizing) return;
     const newWidth = Math.max(280, Math.min(600, e.clientX));
-    editor.style.width = newWidth + "px";
-    editor.style.flex = "none";
+    mainContent.style.gridTemplateColumns = newWidth + "px 5px 1fr";
   });
 
   document.addEventListener("mouseup", () => {
