@@ -1,0 +1,20 @@
+app.js
+  s_042909d64dddb1::t_47d7ad9bb195be 785,799
+  s_042909d64dddb1::t_1dd16153c311c4 709-718,721-723,725,729-730
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "add43f114bbbd55b8eb2398672f07b38be3476b1",
+  "prompts": {},
+  "sessions": {
+    "s_042909d64dddb1": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_08ff10e68ffeTYl28MyMkBiAzE",
+        "model": "big-pickle"
+      },
+      "human_author": "Septian. <53956727+swidaryanto@users.noreply.github.com>"
+    }
+  }
+}
