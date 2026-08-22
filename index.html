@@ -12,7 +12,7 @@
             href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;500;600;700;800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="./styles.css?v=fit-22" />
+        <link rel="stylesheet" href="./styles.css?v=ui-40" />
     </head>
     <body>
         <div class="app-shell">
@@ -326,10 +326,29 @@
                 </nav>
             </header>
 
+            <div class="mobile-view-tabs" role="group" aria-label="Workspace">
+                <button
+                    class="btn btn-ghost mobile-view-tab"
+                    type="button"
+                    data-mobile-view-tab="editor"
+                    aria-pressed="false"
+                >
+                    Editor
+                </button>
+                <button
+                    class="btn btn-ghost mobile-view-tab"
+                    type="button"
+                    data-mobile-view-tab="preview"
+                    aria-pressed="true"
+                >
+                    Preview
+                </button>
+            </div>
+
             <!-- ── Main Content ───────────────────────────────────────── -->
             <div class="main-content">
                 <!-- Editor Panel -->
-                <aside class="editor-panel">
+                <aside class="editor-panel" id="editor-panel">
                     <div class="editor-header">
                         <span class="editor-label">
                             <svg
@@ -398,15 +417,14 @@
                             </div>
                             <div class="help-item">
                                 <code>layout: full-bleed</code
-                                ><span>Full image</span>
+                                ><span>Image + title</span>
                             </div>
                             <div class="help-item">
                                 <code>layout: title</code
                                 ><span>Title slide</span>
                             </div>
                             <div class="help-item">
-                                <code>theme: spruce</code
-                                ><span>Per-slide theme</span>
+                                <code>```mermaid</code><span>Live diagram</span>
                             </div>
                             <div class="help-item">
                                 <code>:::notes ... :::</code
@@ -434,7 +452,7 @@
                 <div class="resize-handle" role="separator" aria-label="Resize editor panel" tabindex="0"></div>
 
                 <!-- Presentation Panel -->
-                <main class="presentation-panel">
+                <main class="presentation-panel" id="presentation-panel">
                     <section class="preview-stack">
                         <!-- Slide Preview -->
                         <section class="stage-wrap">
@@ -452,6 +470,7 @@
                                 class="btn btn-nav"
                                 id="prev-slide"
                                 type="button"
+                                aria-label="Previous slide"
                                 disabled
                             >
                                 <svg
@@ -475,6 +494,7 @@
                                 class="btn btn-nav"
                                 id="next-slide"
                                 type="button"
+                                aria-label="Next slide"
                                 disabled
                             >
                                 <svg
@@ -546,14 +566,25 @@
             </section>
         </div>
 
+        <button
+            class="btn present-exit"
+            id="exit-present"
+            type="button"
+            aria-label="Exit present mode"
+        >
+            Exit
+        </button>
+
         <template id="slide-card-template">
             <button class="slide-thumb" type="button">
-                <span class="slide-thumb-index"></span>
-                <span class="slide-thumb-title"></span>
+                <span class="slide-thumb-preview">
+                    <span class="slide-thumb-stage" aria-hidden="true"></span>
+                    <span class="slide-thumb-index"></span>
+                </span>
             </button>
         </template>
 
         <script src="https://unpkg.com/pptxgenjs/dist/pptxgen.bundle.js"></script>
-        <script type="module" src="./app.js?v=fit-22"></script>
+        <script type="module" src="./app.js?v=ui-40"></script>
     </body>
 </html>

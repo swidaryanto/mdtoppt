@@ -1,5 +1,4 @@
 export const sampleMarkdown = `layout: title
-theme: warm
 
 # MD to PPT
 
@@ -34,7 +33,6 @@ Point out that layouts are opt-in. A plain slide still works.
 ---
 
 layout: quote
-theme: hypepedia
 
 > Good slides remove friction.
 > They make the point easy to see.
@@ -43,19 +41,37 @@ Septian Widaryanto
 
 ---
 
-theme: hypepedia
+## Use Mermaid
 
-## Visual support
+Longer flows still belong on one slide. Fence them as \`mermaid\`.
 
-- Keep the same Hypepedia background treatment
-- Use dark green text for better contrast
-- Notes stay out of the exported slide
+\`\`\`mermaid
+flowchart TB
+  A[Write markdown] --> B[Split with ---]
+  B --> C[Layout and theme]
+  C --> D[Live preview]
+  D --> E[Present]
+  D --> F[Export PPTX]
+  D --> G[Print PDF]
+\`\`\`
+
+:::notes
+A taller flowchart fills present mode better than a short left-to-right chain.
+:::
 
 ---
 
 layout: full-bleed
 
-![Abstract gradients](https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1600&q=80)
+# Add a title on the image
+
+The photo is the slide. Keep the type short and high-contrast.
+
+![Alpine ridgeline under a night sky](https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1920&q=80)
+
+:::notes
+Full-bleed still takes words. A title at the top is enough — do not crowd the picture.
+:::
 
 ---
 
@@ -73,7 +89,7 @@ layout: full-bleed
 3. Split heavy slides before presenting`;
 
 export const STORAGE_KEY = "mdtoppt-session";
-export const SESSION_VERSION = 1;
+export const SESSION_VERSION = 2;
 export const PPTX_CDN = "https://unpkg.com/pptxgenjs/dist/pptxgen.bundle.js";
 
 export const THEME_OPTIONS = {
@@ -119,11 +135,11 @@ export const THEME_OPTIONS = {
   },
   nocturne: {
     label: "Nocturne",
-    background: "141826",
-    surface: "1F2536",
-    text: "EEF2FF",
-    muted: "9EA9C7",
-    accent: "8D7DFF",
+    background: "1A2033",
+    surface: "252D44",
+    text: "F4F6FF",
+    muted: "C5CDE4",
+    accent: "C4B8FF",
   },
 };
 

@@ -1,4 +1,4 @@
-import { PPTX_CDN, THEME_OPTIONS } from "./config.js?v=fit-22";
+import { PPTX_CDN, THEME_OPTIONS } from "./config.js?v=ui-29";
 
 function getThemeTokens(themeName) {
   return THEME_OPTIONS[themeName] || THEME_OPTIONS.warm;
@@ -185,6 +185,29 @@ export async function exportDeckAsPptx(slides, fileName) {
         w: 13.333,
         h: 7.5,
       });
+      const heading = getFirstHeading(slide.blocks);
+      const paragraph = getFirstParagraph(slide.blocks);
+      if (heading) {
+        addTextBlock(pptSlide, heading.text, {
+          x: 0.9,
+          y: 5.15,
+          w: 11.4,
+          h: 1.15,
+          fontSize: 32,
+          bold: true,
+          color: "FFFFFF",
+        });
+      }
+      if (paragraph) {
+        addTextBlock(pptSlide, paragraph.text, {
+          x: 0.95,
+          y: 6.35,
+          w: 10.2,
+          h: 0.7,
+          fontSize: 16,
+          color: "E8E4DC",
+        });
+      }
       return;
     }
 
