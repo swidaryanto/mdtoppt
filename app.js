@@ -1,10 +1,10 @@
-import { sampleMarkdown, THEME_OPTIONS } from "./config.js?v=fit-22";
+import { sampleMarkdown, THEME_OPTIONS } from "./config.js?v=ui-40";
 import {
   buildSlides,
   escapeAttribute,
   parseInlineMarkdown,
-} from "./markdown.js?v=fit-22";
-import { exportDeckAsPptx } from "./pptx-export.js?v=fit-22";
+} from "./markdown.js?v=ui-33";
+import { exportDeckAsPptx } from "./pptx-export.js?v=ui-30";
 import {
   buildSessionPayload,
   createDownload,
@@ -13,7 +13,7 @@ import {
   slugify,
   updateUrlState,
   writeSessionToStorage,
-} from "./session.js?v=fit-22";
+} from "./session.js?v=ui-38";
 
 /* ── Element References ───────────────────────────────────────── */
 
@@ -40,6 +40,8 @@ const elements = {
   helpPanel: document.querySelector("#help-panel"),
   slideCardTemplate: document.querySelector("#slide-card-template"),
   dropZone: document.querySelector("#drop-zone"),
+  exitPresentButton: document.querySelector("#exit-present"),
+  appShell: document.querySelector(".app-shell"),
 };
 
 /* ── State ────────────────────────────────────────────────────── */
@@ -158,39 +160,12 @@ function getOnboardingMarkup() {
     <div class="empty-state onboarding-state">
       <div>
         <strong>Start with a simple markdown deck.</strong>
-        <p>Write a heading, add bullets, split slides with <code>---</code>, and layer in layouts only when you need them.</p>
-        <div class="onboarding-grid">
-          <div class="onboarding-card">
-            <p class="onboarding-label">Heading</p>
-            <pre><code># Opening slide</code></pre>
-          </div>
-          <div class="onboarding-card">
-            <p class="onboarding-label">Bullets</p>
-            <pre><code>- Point one
-- Point two</code></pre>
-          </div>
-          <div class="onboarding-card">
-            <p class="onboarding-label">Split</p>
-            <pre><code>---</code></pre>
-          </div>
-          <div class="onboarding-card">
-            <p class="onboarding-label">Quote</p>
-            <pre><code>layout: quote
-
-> Clear slides.</code></pre>
-          </div>
-          <div class="onboarding-card">
-            <p class="onboarding-label">Code</p>
-            <pre><code>\`\`\`js
-console.log("Hi");
-\`\`\`</code></pre>
-          </div>
-          <div class="onboarding-card">
-            <p class="onboarding-label">Notes</p>
-            <pre><code>:::notes
-Talk track.
-:::</code></pre>
-          </div>
+        <p>Write markdown, or jump in with a sample. Split slides with <code>---</code>.</p>
+        <div class="empty-actions">
+          <button class="btn btn-primary" type="button" data-empty-load-sample>
+            Load sample
+          </button>
+          <label class="btn" for="markdown-file">Upload <code>.md</code></label>
         </div>
       </div>
     </div>
@@ -255,24 +230,61 @@ async function renderMermaidDiagrams(container) {
     return;
   }
 
-  // Show loading state
-  diagrams.forEach(d => d.setAttribute("data-loading", ""));
+  diagrams.forEach((diagram) => diagram.setAttribute("data-loading", ""));
 
   try {
-    const mermaid = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+    const mermaid = await import(
+      "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+    );
+    const presenting = document.body.classList.contains("presenting");
+    const isDarkTheme = container.dataset.theme === "nocturne";
     mermaid.default.initialize({
       startOnLoad: false,
       securityLevel: "strict",
       theme: "base",
-      themeVariables: {
-        fontFamily: "Figtree, sans-serif",
-        primaryColor: "#fffdf8",
-        primaryTextColor: "#221f1a",
-        primaryBorderColor: "#d7643b",
-        lineColor: "#8a8279",
-        secondaryColor: "#f3efe7",
-        tertiaryColor: "#ffffff",
+      fontFamily: "Figtree, sans-serif",
+      flowchart: {
+        htmlLabels: false,
+        curve: "basis",
+        padding: presenting ? 22 : 14,
+        nodeSpacing: presenting ? 52 : 36,
+        rankSpacing: presenting ? 60 : 40,
+        useMaxWidth: true,
       },
+      themeVariables: isDarkTheme
+        ? {
+            fontFamily: "Figtree, sans-serif",
+            fontSize: presenting ? "22px" : "16px",
+            background: "transparent",
+            primaryColor: "#252d44",
+            primaryTextColor: "#f4f6ff",
+            primaryBorderColor: "#c4b8ff",
+            lineColor: "#d0d6ea",
+            secondaryColor: "#252d44",
+            tertiaryColor: "#1a2033",
+            nodeTextColor: "#f4f6ff",
+            mainBkg: "#252d44",
+            clusterBkg: "#222a40",
+            clusterBorder: "#c4b8ff",
+            titleColor: "#f4f6ff",
+            edgeLabelBackground: "#1a2033",
+            actorBkg: "#252d44",
+            actorTextColor: "#f4f6ff",
+            actorBorder: "#c4b8ff",
+            labelTextColor: "#f4f6ff",
+          }
+        : {
+            fontFamily: "Figtree, sans-serif",
+            fontSize: presenting ? "22px" : "16px",
+            background: "transparent",
+            primaryColor: "transparent",
+            primaryTextColor: "#221f1a",
+            primaryBorderColor: "#d7643b",
+            lineColor: "#8a8279",
+            secondaryColor: "#f3efe7",
+            tertiaryColor: "transparent",
+            nodeTextColor: "#221f1a",
+          },
     });
     await mermaid.default.run({ nodes: diagrams });
   } catch {
@@ -282,8 +294,7 @@ async function renderMermaidDiagrams(container) {
     });
   }
 
-  // Remove loading state after render
-  diagrams.forEach(d => d.removeAttribute("data-loading"));
+  diagrams.forEach((diagram) => diagram.removeAttribute("data-loading"));
 }
 
 function syncActiveThumbIntoView() {
@@ -311,16 +322,38 @@ function syncActiveThumbIntoView() {
 function renderStrip() {
   elements.slideStrip.innerHTML = "";
 
+  if (!state.slides.length) {
+    const empty = document.createElement("p");
+    empty.className = "slide-strip-empty";
+    empty.textContent = "No slides yet";
+    elements.slideStrip.appendChild(empty);
+    return;
+  }
+
   state.slides.forEach((slide, index) => {
     const slideCard =
       elements.slideCardTemplate.content.firstElementChild.cloneNode(true);
-    slideCard.querySelector(".slide-thumb-index").textContent =
-      `Slide ${index + 1}`;
-    slideCard.querySelector(".slide-thumb-title").textContent = slide.title;
-    slideCard.classList.toggle("active", index === state.currentIndex);
+    const thumbStage = slideCard.querySelector(".slide-thumb-stage");
+    const isActive = index === state.currentIndex;
+
+    thumbStage.dataset.theme = slide.theme;
+    thumbStage.innerHTML = `<div class="slide slide-layout-${slide.layout}" data-density="${slide.densityLabel}">${slide.markup}</div>`;
+    thumbStage.querySelectorAll(".mermaid").forEach((diagram) => {
+      diagram.remove();
+    });
+
+    slideCard.querySelector(".slide-thumb-index").textContent = String(
+      index + 1,
+    );
+    slideCard.classList.toggle("active", isActive);
     slideCard.dataset.theme = slide.theme;
     slideCard.dataset.layout = slide.layout;
     slideCard.dataset.density = slide.densityLabel;
+    slideCard.setAttribute(
+      "aria-label",
+      `Slide ${index + 1}: ${slide.title}`,
+    );
+    slideCard.setAttribute("aria-current", isActive ? "true" : "false");
     slideCard.addEventListener("click", () => {
       state.currentIndex = index;
       render();
@@ -355,6 +388,7 @@ async function loadMarkdownFile(file) {
   elements.markdownInput.value = await file.text();
   state.currentIndex = 0;
   render();
+  setMobileView("preview");
 }
 
 async function loadSessionFile(file) {
@@ -368,24 +402,57 @@ async function loadSessionFile(file) {
 
 /* ── Restore Session ──────────────────────────────────────────── */
 
+function sampleMermaidIndex() {
+  const index = buildSlides(sampleMarkdown, "warm").findIndex(
+    (slide) =>
+      slide.markup.includes('class="mermaid"') || /mermaid/i.test(slide.title),
+  );
+  return index >= 0 ? index : 0;
+}
+
+function isStaleBundledSample(markdown) {
+  if (typeof markdown !== "string" || !markdown) {
+    return false;
+  }
+
+  return (
+    markdown.includes("1557683316-973673baf926") ||
+    markdown.includes("![Abstract gradients]") ||
+    markdown.includes("![Soft color gradients]") ||
+    markdown.includes("# Full bleed\n") ||
+    markdown.includes("Keep the same Hypepedia background treatment") ||
+    markdown.includes("A[Markdown] --> B[Preview]") ||
+    markdown.includes("layout: quote\ntheme: hypepedia") ||
+    markdown.includes("theme: warm\n\n# MD to PPT")
+  );
+}
+
 function restoreInitialSession() {
   const storedSession = readSessionFromStorage();
   const urlState = readUrlState();
+  const shouldLoadSample =
+    urlState.forceSample || isStaleBundledSample(storedSession?.markdown);
 
   applySession(
-    storedSession || {
-      markdown: sampleMarkdown,
-      globalTheme: "warm",
-      currentIndex: 0,
-    },
+    shouldLoadSample
+      ? {
+          markdown: sampleMarkdown,
+          globalTheme: getValidTheme(storedSession?.globalTheme),
+          currentIndex: sampleMermaidIndex(),
+        }
+      : storedSession || {
+          markdown: "",
+          globalTheme: "warm",
+          currentIndex: 0,
+        },
   );
 
-  if (urlState.theme) {
+  if (!shouldLoadSample && urlState.theme) {
     state.globalTheme = getValidTheme(urlState.theme);
     syncThemeSelect();
   }
 
-  if (Number.isInteger(urlState.slideIndex)) {
+  if (!shouldLoadSample && Number.isInteger(urlState.slideIndex)) {
     state.currentIndex = Math.max(0, urlState.slideIndex);
   }
 }
@@ -491,9 +558,10 @@ function bindEditorEvents() {
     applySession({
       markdown: sampleMarkdown,
       globalTheme: "warm",
-      currentIndex: 0,
+      currentIndex: sampleMermaidIndex(),
     });
     render();
+    setMobileView("preview");
   });
 }
 
@@ -534,7 +602,7 @@ function bindExportEvents() {
     }
   });
 
-  elements.printButton.addEventListener("click", () => {
+  elements.printButton.addEventListener("click", async () => {
     if (!state.slides.length) {
       showToast(elements.printButton, "No slides");
       return;
@@ -562,6 +630,9 @@ function bindExportEvents() {
     };
 
     document.body.append(printDeck);
+    for (const slideEl of printDeck.querySelectorAll(".print-slide")) {
+      await renderMermaidDiagrams(slideEl);
+    }
     document.body.classList.add("printing-deck");
     window.addEventListener("afterprint", cleanupPrintDeck);
     window.print();
@@ -592,30 +663,37 @@ function bindPresentationEvents() {
     }
   });
 
+  elements.exitPresentButton?.addEventListener("click", () => {
+    exitPresentMode();
+  });
+
   document.addEventListener("fullscreenchange", () => {
-    if (
-      !document.fullscreenElement &&
-      document.body.classList.contains("presenting")
-    ) {
+    const isPresenting = document.body.classList.contains("presenting");
+    if (!document.fullscreenElement && isPresenting) {
       exitPresentMode();
+      return;
+    }
+    if (document.fullscreenElement && isPresenting) {
+      refreshPresentedStage();
     }
   });
 }
 
 /* ── Present Mode ────────────────────────────────────────────── */
 
+function refreshPresentedStage() {
+  window.requestAnimationFrame(() => {
+    renderStage();
+  });
+}
+
 function enterPresentMode() {
   document.body.classList.add("presenting");
   document.querySelector(".editor-panel")?.setAttribute("inert", "");
   document.querySelector(".top-bar")?.setAttribute("inert", "");
   document.querySelector(".slide-strip-wrap")?.setAttribute("inert", "");
-
-  // Show exit hint
-  const hint = document.createElement("div");
-  hint.className = "present-hint";
-  hint.textContent = "Press Esc to exit · ← → to navigate";
-  document.body.appendChild(hint);
-  hint.addEventListener("animationend", () => hint.remove());
+  document.querySelector(".mobile-view-tabs")?.setAttribute("inert", "");
+  refreshPresentedStage();
 
   try {
     if (document.fullscreenElement !== document.documentElement) {
@@ -629,10 +707,13 @@ function exitPresentMode() {
   document.querySelector(".editor-panel")?.removeAttribute("inert");
   document.querySelector(".top-bar")?.removeAttribute("inert");
   document.querySelector(".slide-strip-wrap")?.removeAttribute("inert");
+  document.querySelector(".mobile-view-tabs")?.removeAttribute("inert");
 
   if (document.fullscreenElement) {
     document.exitFullscreen();
   }
+
+  refreshPresentedStage();
 }
 
 /* ── Keyboard Shortcuts ──────────────────────────────────────── */
@@ -701,6 +782,38 @@ function bindHelpToggle() {
     elements.helpPanel.hidden = !state.helpOpen;
     elements.helpToggle.setAttribute("aria-expanded", String(state.helpOpen));
   });
+}
+
+/* ── Empty Stage Actions ──────────────────────────────────────── */
+
+function bindEmptyStageActions() {
+  elements.slideStage.addEventListener("click", (event) => {
+    if (event.target.closest("[data-empty-load-sample]")) {
+      elements.loadSampleButton.click();
+    }
+  });
+}
+
+/* ── Mobile Workspace Tabs ────────────────────────────────────── */
+
+function setMobileView(view) {
+  const nextView = view === "editor" ? "editor" : "preview";
+  elements.appShell.dataset.mobileView = nextView;
+  document.querySelectorAll("[data-mobile-view-tab]").forEach((tab) => {
+    tab.setAttribute(
+      "aria-pressed",
+      String(tab.dataset.mobileViewTab === nextView),
+    );
+  });
+}
+
+function initMobileViewTabs() {
+  document.querySelectorAll("[data-mobile-view-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      setMobileView(tab.dataset.mobileViewTab);
+    });
+  });
+  setMobileView("preview");
 }
 
 /* ── Drop Zone ────────────────────────────────────────────────── */
@@ -822,6 +935,8 @@ function init() {
   bindKeyboardShortcuts();
   bindNotesToggle();
   bindHelpToggle();
+  bindEmptyStageActions();
+  initMobileViewTabs();
   bindDropZoneEvents();
   initResizeHandle();
   restoreInitialSession();

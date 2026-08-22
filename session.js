@@ -1,4 +1,4 @@
-import { SESSION_VERSION, STORAGE_KEY, THEME_OPTIONS } from "./config.js?v=fit-22";
+import { SESSION_VERSION, STORAGE_KEY, THEME_OPTIONS } from "./config.js?v=ui-30";
 
 export function buildSessionPayload({ markdown, globalTheme, currentIndex }) {
   return {
@@ -27,11 +27,15 @@ export function readSessionFromStorage() {
   }
 }
 
-export function updateUrlState({ globalTheme, currentIndex }) {
+export function updateUrlState() {
   const url = new URL(window.location.href);
-  url.searchParams.set("theme", globalTheme);
-  url.searchParams.set("slide", String(currentIndex + 1));
-  window.history.replaceState({}, "", url);
+  url.searchParams.delete("theme");
+  url.searchParams.delete("slide");
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (current !== next) {
+    window.history.replaceState({}, "", next);
+  }
 }
 
 export function readUrlState() {
@@ -42,6 +46,7 @@ export function readUrlState() {
   return {
     theme: Object.hasOwn(THEME_OPTIONS, theme) ? theme : null,
     slideIndex: Number.isFinite(slide) && slide > 0 ? slide - 1 : null,
+    forceSample: url.searchParams.get("sample") === "1",
   };
 }
 

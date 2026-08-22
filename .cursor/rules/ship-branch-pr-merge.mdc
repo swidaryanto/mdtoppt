@@ -1,0 +1,18 @@
+---
+description: When asked to ship, create a branch + PR and merge it
+alwaysApply: true
+---
+
+# Ship: branch, PR, merge
+
+When the user asks to create a branch, open a PR, and merge it (or "ship it"), do the full flow without stopping for confirmation.
+
+1. `git fetch origin`. Do not commit on `main`.
+2. New branch from latest `origin/main`. Stash, fast-forward `main`, checkout `feat/…` or `fix/…`, stash pop. Keep unrelated origin fixes.
+3. Commit local work (Conventional Commits, why over what). No force push, no `--no-verify`.
+4. `git push -u origin HEAD`
+5. `gh pr create` with Summary + Test plan. This repo merges with merge commits (`Merge pull request #N`).
+6. `gh pr merge --merge --delete-branch`. If branch protection blocks it, retry with `--admin`.
+7. `git checkout main && git pull --ff-only origin main`
+
+Return the PR URL when done.

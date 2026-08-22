@@ -1,4 +1,4 @@
-import { LAYOUT_OPTIONS, THEME_OPTIONS } from "./config.js?v=fit-22";
+import { LAYOUT_OPTIONS, THEME_OPTIONS } from "./config.js?v=ui-30";
 
 const HEADING_PATTERN = /^#{1,6}\s/;
 const BLOCKQUOTE_PATTERN = /^>\s?/;
@@ -781,6 +781,15 @@ function buildSlideMarkup(html, layout) {
   }
 
   if (layout === "full-bleed") {
+    const imageMatch = html.match(/<img\b[^>]*>/);
+    if (imageMatch) {
+      const imageMarkup = imageMatch[0];
+      const contentMarkup = html.replace(imageMarkup, "").trim();
+      const copyMarkup = contentMarkup
+        ? `<div class="slide-full-bleed-copy">${contentMarkup}</div>`
+        : "";
+      return `<div class="slide-full-bleed">${imageMarkup}${copyMarkup}</div>`;
+    }
     return `<div class="slide-full-bleed">${html}</div>`;
   }
 
