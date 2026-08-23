@@ -1,4 +1,4 @@
-import { PPTX_CDN, THEME_OPTIONS } from "./config.js?v=ui-29";
+import { PPTX_CDN, THEME_OPTIONS } from "./config.js?v=ui-41";
 
 function getThemeTokens(themeName) {
   return THEME_OPTIONS[themeName] || THEME_OPTIONS.warm;
@@ -12,9 +12,50 @@ function addTextBlock(pptSlide, text, options = {}) {
   });
 }
 
-function addMarkdownBlocksToPpt(pptSlide, blocks, themeName, frame) {
+function estimateBlocksHeight(blocks) {
+  return blocks.reduce((height, block) => {
+    if (block.type === "heading") {
+      return height + (block.level === 1 ? 0.7 : 0.5);
+    }
+    if (block.type === "paragraph") {
+      return height + 0.45;
+    }
+    if (block.type === "quote") {
+      return height + 0.8;
+    }
+    if (block.type === "list") {
+      return height + block.items.length * 0.3 + 0.1;
+    }
+    if (block.type === "code") {
+      return height + Math.min(1.75, Math.max(0.6, block.text.split("\n").length * 0.24));
+    }
+    if (block.type === "table") {
+      return height + Math.min(1.6, 0.42 + (1 + block.rows.length) * 0.22);
+    }
+    if (block.type === "image") {
+      return height + 2.45;
+    }
+    return height;
+  }, 0);
+}
+
+function startYForPosition(frame, blocks, position) {
+  if (position !== "middle" && position !== "bottom") {
+    return frame.y;
+  }
+
+  const contentH = Math.min(estimateBlocksHeight(blocks), frame.h);
+  if (position === "bottom") {
+    return frame.y + Math.max(0, frame.h - contentH);
+  }
+
+  return frame.y + Math.max(0, (frame.h - contentH) / 2);
+}
+
+function addMarkdownBlocksToPpt(pptSlide, blocks, themeName, frame, options = {}) {
   const theme = getThemeTokens(themeName);
-  let y = frame.y;
+  const align = options.align && options.align !== "left" ? options.align : undefined;
+  let y = startYForPosition(frame, blocks, options.position);
 
   blocks.forEach((block) => {
     if (y > frame.y + frame.h - 0.35) {
@@ -31,6 +72,7 @@ function addMarkdownBlocksToPpt(pptSlide, blocks, themeName, frame) {
         fontSize: sizeMap[block.level] || 12,
         bold: true,
         color: theme.text,
+        align,
       });
       y += block.level === 1 ? 0.7 : 0.5;
       return;
@@ -44,6 +86,7 @@ function addMarkdownBlocksToPpt(pptSlide, blocks, themeName, frame) {
         h: 0.45,
         fontSize: 12,
         color: theme.text,
+        align,
       });
       y += 0.45;
       return;
@@ -58,6 +101,7 @@ function addMarkdownBlocksToPpt(pptSlide, blocks, themeName, frame) {
         fontSize: 19,
         italic: true,
         color: theme.text,
+        align,
       });
       y += 0.8;
       return;
@@ -74,6 +118,7 @@ function addMarkdownBlocksToPpt(pptSlide, blocks, themeName, frame) {
           color: theme.text,
           bullet: { indent: Math.max(10, 12 + item.level * 10) },
           hanging: 2,
+          align,
         });
         y += 0.3;
       });
@@ -212,29 +257,35 @@ export async function exportDeckAsPptx(slides, fileName) {
     }
 
     if (slide.layout === "title") {
-      const heading = getFirstHeading(slide.blocks);
-      const paragraph = getFirstParagraph(slide.blocks);
-      if (heading) {
-        addTextBlock(pptSlide, heading.text, {
-          x: 0.85,
-          y: 2.0,
-          w: 7.2,
-          h: 1.2,
-          fontSize: 28,
-          bold: true,
-          color: theme.text,
-        });
+      const textBlocks = slide.blocks.filter(
+        (block) => block.type === "heading" || block.type === "paragraph",
+      );
+      const heights = textBlocks.map((block) =>
+        block.type === "heading" && block.level === 1 ? 1.2 : 0.58,
+      );
+      const frame = { x: 0.85, y: 0.7, w: 11.6, h: 6.1 };
+      const totalH = heights.reduce((sum, height) => sum + height, 0);
+      let y = frame.y;
+      if (slide.position === "bottom") {
+        y = frame.y + Math.max(0, frame.h - totalH);
+      } else if (slide.position !== "top") {
+        y = frame.y + Math.max(0, (frame.h - totalH) / 2);
       }
-      if (paragraph) {
-        addTextBlock(pptSlide, paragraph.text, {
-          x: 0.9,
-          y: 3.35,
-          w: 5.7,
-          h: 0.6,
-          fontSize: 13,
-          color: theme.muted,
+
+      textBlocks.forEach((block, index) => {
+        const isPrimary = block.type === "heading" && block.level === 1;
+        addTextBlock(pptSlide, block.text, {
+          x: frame.x,
+          y,
+          w: frame.w,
+          h: heights[index],
+          fontSize: isPrimary ? 32 : block.type === "heading" ? 20 : 16,
+          bold: block.type === "heading",
+          color: isPrimary || block.type === "heading" ? theme.text : theme.muted,
+          align: slide.align || "center",
         });
-      }
+        y += heights[index];
+      });
       return;
     }
 
@@ -250,7 +301,7 @@ export async function exportDeckAsPptx(slides, fileName) {
           fontSize: 24,
           italic: true,
           color: theme.text,
-          align: "center",
+          align: slide.align || "center",
         });
       }
       if (attribution) {
@@ -261,7 +312,7 @@ export async function exportDeckAsPptx(slides, fileName) {
           h: 0.4,
           fontSize: 11,
           color: theme.muted,
-          align: "center",
+          align: slide.align || "center",
         });
       }
       return;
@@ -290,7 +341,13 @@ export async function exportDeckAsPptx(slides, fileName) {
       return;
     }
 
-    addMarkdownBlocksToPpt(pptSlide, slide.blocks, slide.theme, { x: 0.85, y: 0.8, w: 11.6, h: 5.95 });
+    addMarkdownBlocksToPpt(
+      pptSlide,
+      slide.blocks,
+      slide.theme,
+      { x: 0.85, y: 0.8, w: 11.6, h: 5.95 },
+      { align: slide.align, position: slide.position },
+    );
   });
 
   await pptx.writeFile({ fileName });

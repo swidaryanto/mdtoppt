@@ -23,7 +23,7 @@ layout: two-column
 ## Conventions
 
 - Use \`layout: two-column\` or \`layout: quote\`
-- Add \`theme: hypepedia\` per slide when needed
+- Use \`align: center\` and \`position: middle\` to place type
 - Write speaker notes in a \`:::notes\` block
 
 :::notes
@@ -144,3 +144,5 @@ export const THEME_OPTIONS = {
 };
 
 export const LAYOUT_OPTIONS = new Set(["default", "title", "two-column", "quote", "image-left", "full-bleed"]);
+export const ALIGN_OPTIONS = new Set(["left", "center", "right", "justify"]);
+export const POSITION_OPTIONS = new Set(["top", "middle", "bottom"]);

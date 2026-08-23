@@ -1248,15 +1248,56 @@ a {
 
 /* ── Slide Layouts ────────────────────────────────────────────── */
 
+.slide[data-align="left"] {
+    align-items: flex-start;
+    text-align: left;
+}
+
+.slide[data-align="center"] {
+    align-items: center;
+    text-align: center;
+}
+
+.slide[data-align="right"] {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.slide[data-align="justify"] {
+    align-items: stretch;
+    text-align: justify;
+}
+
+.slide[data-position="top"] {
+    justify-content: flex-start;
+}
+
+.slide[data-position="middle"] {
+    justify-content: center;
+}
+
+.slide[data-position="bottom"] {
+    justify-content: flex-end;
+}
+
+.slide[data-align="center"] ul,
+.slide[data-align="center"] ol,
+.slide[data-align="right"] ul,
+.slide[data-align="right"] ol {
+    padding-left: 0;
+    list-style-position: inside;
+}
+
 .slide-layout-title {
     justify-content: center;
-    align-items: flex-start;
-    gap: 0.2rem;
+    align-items: center;
+    text-align: center;
+    gap: 0.35rem;
 }
 
 .slide-layout-title h1:first-child,
 .slide-layout-title h2:first-child {
-    max-width: 14ch;
+    max-width: 20ch;
     font-size: clamp(2.8rem, 4.12cqw, 5.2rem);
     line-height: 0.98;
 }
@@ -1281,11 +1322,29 @@ a {
     font-size: clamp(0.82rem, 1.04cqw, 1.3rem);
 }
 
+.slide-layout-full-bleed[data-align],
+.slide-layout-image-left[data-align] {
+    align-items: stretch;
+    text-align: left;
+}
+
+.slide-layout-full-bleed[data-position],
+.slide-layout-image-left[data-position] {
+    justify-content: flex-start;
+}
+
 .slide-columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(1rem, 2vw, 2.2rem);
     height: 100%;
+}
+
+.slide[data-position="middle"] .slide-columns,
+.slide[data-position="bottom"] .slide-columns {
+    height: auto;
+    max-height: 100%;
+    width: 100%;
 }
 
 .slide-column {

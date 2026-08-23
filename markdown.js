@@ -1,4 +1,9 @@
-import { LAYOUT_OPTIONS, THEME_OPTIONS } from "./config.js?v=ui-30";
+import {
+  ALIGN_OPTIONS,
+  LAYOUT_OPTIONS,
+  POSITION_OPTIONS,
+  THEME_OPTIONS,
+} from "./config.js?v=ui-41";
 
 const HEADING_PATTERN = /^#{1,6}\s/;
 const BLOCKQUOTE_PATTERN = /^>\s?/;
@@ -401,7 +406,7 @@ function parseSlideConfig(markdown) {
       continue;
     }
 
-    const configMatch = trimmed.match(/^(layout|theme)\s*:\s*(.+)$/i);
+    const configMatch = trimmed.match(/^(layout|theme|align|position)\s*:\s*(.+)$/i);
     if (!configMatch) {
       break;
     }
@@ -413,8 +418,19 @@ function parseSlideConfig(markdown) {
   const content = lines.slice(index).join("\n").trim();
   const layout = LAYOUT_OPTIONS.has(metadata.layout) ? metadata.layout : "default";
   const theme = Object.hasOwn(THEME_OPTIONS, metadata.theme) ? metadata.theme : null;
+  const centeredLayout = layout === "title" || layout === "quote";
+  const align = ALIGN_OPTIONS.has(metadata.align)
+    ? metadata.align
+    : centeredLayout
+      ? "center"
+      : "left";
+  const position = POSITION_OPTIONS.has(metadata.position)
+    ? metadata.position
+    : centeredLayout
+      ? "middle"
+      : "top";
 
-  return { content, layout, theme };
+  return { content, layout, theme, align, position };
 }
 
 function getSlideDirectiveLines(markdown) {
@@ -433,11 +449,11 @@ function getSlideDirectiveLines(markdown) {
       continue;
     }
 
-    if (!/^(layout|theme)\s*:/i.test(trimmed)) {
+    if (!/^(layout|theme|align|position)\s*:/i.test(trimmed)) {
       break;
     }
 
-    if (/^theme\s*:/i.test(trimmed)) {
+    if (/^(theme|align|position)\s*:/i.test(trimmed)) {
       directives.push(lineWithoutLayout(lines[index]));
     }
 
@@ -844,6 +860,8 @@ export function buildSlides(markdown, globalTheme = "warm") {
       markup: buildSlideMarkup(html, config.layout),
       title: getSlideTitle(config.content, index),
       layout: config.layout,
+      align: config.align,
+      position: config.position,
       theme: config.theme || globalTheme,
       densityScore,
       densityLabel: getDensityLabel(densityScore),
