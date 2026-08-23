@@ -1,10 +1,10 @@
-import { sampleMarkdown, THEME_OPTIONS } from "./config.js?v=ui-40";
+import { sampleMarkdown, THEME_OPTIONS } from "./config.js?v=ui-41";
 import {
   buildSlides,
   escapeAttribute,
   parseInlineMarkdown,
-} from "./markdown.js?v=ui-33";
-import { exportDeckAsPptx } from "./pptx-export.js?v=ui-30";
+} from "./markdown.js?v=ui-41";
+import { exportDeckAsPptx } from "./pptx-export.js?v=ui-41";
 import {
   buildSessionPayload,
   createDownload,
@@ -202,6 +202,10 @@ function renderEmptyStage() {
   elements.nextButton.disabled = true;
 }
 
+function slideFrameAttributes(slide) {
+  return `class="slide slide-layout-${slide.layout}" data-density="${escapeAttribute(slide.densityLabel)}" data-align="${escapeAttribute(slide.align)}" data-position="${escapeAttribute(slide.position)}"`;
+}
+
 function renderStage() {
   if (!state.slides.length) {
     renderEmptyStage();
@@ -210,7 +214,7 @@ function renderStage() {
 
   const slide = state.slides[state.currentIndex];
   elements.slideStage.dataset.theme = slide.theme;
-  elements.slideStage.innerHTML = `<div class="slide slide-layout-${slide.layout}" data-density="${slide.densityLabel}">${slide.markup}</div>`;
+  elements.slideStage.innerHTML = `<div ${slideFrameAttributes(slide)}>${slide.markup}</div>`;
   renderMermaidDiagrams(elements.slideStage);
 
   elements.slidePosition.textContent = `${state.currentIndex + 1} / ${state.slides.length}`;
@@ -337,7 +341,7 @@ function renderStrip() {
     const isActive = index === state.currentIndex;
 
     thumbStage.dataset.theme = slide.theme;
-    thumbStage.innerHTML = `<div class="slide slide-layout-${slide.layout}" data-density="${slide.densityLabel}">${slide.markup}</div>`;
+    thumbStage.innerHTML = `<div ${slideFrameAttributes(slide)}>${slide.markup}</div>`;
     thumbStage.querySelectorAll(".mermaid").forEach((diagram) => {
       diagram.remove();
     });
@@ -612,7 +616,7 @@ function bindExportEvents() {
       .map(
         (slide) => `
           <article class="slide-stage print-slide" data-theme="${escapeAttribute(slide.theme)}">
-            <div class="slide slide-layout-${slide.layout}" data-density="${slide.densityLabel}">
+            <div ${slideFrameAttributes(slide)}>
               ${slide.markup}
             </div>
           </article>`,
