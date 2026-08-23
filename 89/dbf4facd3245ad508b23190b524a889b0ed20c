@@ -1,0 +1,51 @@
+config.js
+  s_652c5f304089df::t_7087df70c11beb 26
+  s_652c5f304089df::t_cf9ebeb35342d8 147-148
+markdown.js
+  s_652c5f304089df::t_397a47d2900e47 409,421-431,433
+  s_652c5f304089df::t_5e058989cf21a8 863-864
+  s_652c5f304089df::t_bc0426cb8123d0 452,456
+  s_652c5f304089df::t_aabda580803fac 1-6
+styles.css
+  s_652c5f304089df::t_7f94cf6d4500ac 1325-1335
+  s_652c5f304089df::t_1bc7e9ca84380e 1343-1349
+  s_652c5f304089df::t_27fba3a70dd8ad 1251-1290,1293-1295,1300
+app.js
+  s_652c5f304089df::t_f215ec64ae104d 1,6-7
+  s_652c5f304089df::t_5e21015298e1c0 344
+  s_652c5f304089df::t_4083caafc7fa7f 205-208
+  s_652c5f304089df::t_485702fabe983e 619
+  s_652c5f304089df::t_890dcdea633431 217
+pptx-export.js
+  s_652c5f304089df::t_8d34845425a5e2 89
+  s_652c5f304089df::t_ef44ef56b65f66 1
+  s_652c5f304089df::t_5661a5f2b00fd0 104
+  s_652c5f304089df::t_70fe8fc4bdd6e6 75
+  s_652c5f304089df::t_0edf90572d5899 267-272
+  s_652c5f304089df::t_93aaf0b3c3722e 15-55,57-58
+  s_652c5f304089df::t_af78b3f1fdc5fb 121
+  s_652c5f304089df::t_a26cf35bc31881 260-266,274-285,287-288
+  s_652c5f304089df::t_1bc7e9ca84380e 304,315
+  s_652c5f304089df::t_a2eebc900209d4 344-350
+index.html
+  s_652c5f304089df::t_907cadb885c232 596
+  s_652c5f304089df::t_e32153af350119 455
+  s_652c5f304089df::t_e8c1fa8cb24ba2 15
+  s_652c5f304089df::t_4aef2e7bf52b2d 426-433
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.23",
+  "base_commit_sha": "89dbf4facd3245ad508b23190b524a889b0ed20c",
+  "prompts": {},
+  "sessions": {
+    "s_652c5f304089df": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "26a13ad6-c530-4708-885e-867dde54194b",
+        "model": "grok-4.6"
+      },
+      "human_author": "Septian. <53956727+swidaryanto@users.noreply.github.com>"
+    }
+  }
+}
