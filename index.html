@@ -12,7 +12,7 @@
             href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;500;600;700;800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="./styles.css?v=ui-41" />
+        <link rel="stylesheet" href="./styles.css?v=ui-42" />
     </head>
     <body>
         <div class="app-shell">
@@ -66,7 +66,7 @@
                             </svg>
                         </button>
                         <div class="dropdown-menu" data-dropdown-menu role="menu">
-                            <label class="dropdown-item" for="markdown-file" role="menuitem">
+                            <label class="dropdown-item" for="markdown-file" role="menuitem" aria-keyshortcuts="Meta+O Control+O">
                                 <svg
                                     class="icon"
                                     viewBox="0 0 20 20"
@@ -84,6 +84,7 @@
                                     />
                                 </svg>
                                 Upload <code>.md</code>
+                                <kbd class="shortcut-hint">⌘O</kbd>
                             </label>
                             <input
                                 id="markdown-file"
@@ -439,6 +440,9 @@
                                 ><span>Speaker notes</span>
                             </div>
                             <div class="help-item">
+                                <code>⌘O</code><span>Open <code>.md</code></span>
+                            </div>
+                            <div class="help-item">
                                 <code>← →</code><span>Navigate slides</span>
                             </div>
                             <div class="help-item">
@@ -593,6 +597,6 @@
         </template>
 
         <script src="https://unpkg.com/pptxgenjs/dist/pptxgen.bundle.js"></script>
-        <script type="module" src="./app.js?v=ui-42"></script>
+        <script type="module" src="./app.js?v=ui-43"></script>
     </body>
 </html>

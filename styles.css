@@ -404,6 +404,16 @@ a {
     padding: 0.05em 0.35em;
 }
 
+.shortcut-hint {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font: 500 0.68rem/1 inherit;
+    letter-spacing: 0.04em;
+}
+
 .dropdown-divider {
     height: 1px;
     margin: 0.3rem 0.5rem;
