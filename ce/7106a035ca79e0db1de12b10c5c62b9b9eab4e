@@ -1,0 +1,19 @@
+index.html
+  s_ac6ac481af9923::t_0386ee74e8b14b 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "ce7106a035ca79e0db1de12b10c5c62b9b9eab4e",
+  "prompts": {},
+  "sessions": {
+    "s_ac6ac481af9923": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d1dda4da-0484-4f52-b700-0a65be9c3f86",
+        "model": "grok-4.6"
+      },
+      "human_author": "Septian. <53956727+swidaryanto@users.noreply.github.com>"
+    }
+  }
+}
