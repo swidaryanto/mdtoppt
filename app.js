@@ -3,6 +3,7 @@ import {
   buildSlides,
   escapeAttribute,
   parseInlineMarkdown,
+  stripInlineMarkdown,
 } from "./markdown.js?v=ui-41";
 import { exportDeckAsPptx } from "./pptx-export.js?v=ui-41";
 import {
@@ -118,6 +119,22 @@ function applySession(session = {}) {
 function getDeckFilename(extension) {
   const firstTitle = state.slides[0]?.title || "md-to-ppt-deck";
   return `${slugify(firstTitle)}.${extension}`;
+}
+
+const DEFAULT_TAB_TITLE = "Welcome to MD to PPT";
+
+function getFirstDeckTitle() {
+  for (const slide of state.slides) {
+    const title = stripInlineMarkdown(slide.title);
+    if (title && !/^Slide \d+$/.test(title)) {
+      return title;
+    }
+  }
+  return DEFAULT_TAB_TITLE;
+}
+
+function syncDocumentTitle() {
+  document.title = getFirstDeckTitle();
 }
 
 function getSessionPayload() {
@@ -378,6 +395,7 @@ function render() {
   syncDerivedState();
   renderStage();
   renderStrip();
+  syncDocumentTitle();
   window.requestAnimationFrame(syncActiveThumbIntoView);
   writeSessionToStorage(getSessionPayload());
   updateUrlState(state);
