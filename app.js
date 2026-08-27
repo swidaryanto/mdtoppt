@@ -740,8 +740,25 @@ function exitPresentMode() {
 
 /* ── Keyboard Shortcuts ──────────────────────────────────────── */
 
+function isOpenMarkdownShortcut(event) {
+  return (
+    (event.metaKey || event.ctrlKey) &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.key.toLowerCase() === "o"
+  );
+}
+
 function bindKeyboardShortcuts() {
   window.addEventListener("keydown", (event) => {
+    if (isOpenMarkdownShortcut(event)) {
+      event.preventDefault();
+      if (!event.repeat) {
+        elements.fileInput.click();
+      }
+      return;
+    }
+
     const isEditing = document.activeElement === elements.markdownInput;
     const isPresenting = document.body.classList.contains("presenting");
 
