@@ -882,6 +882,14 @@ a {
     margin: 0.45rem 0 0;
 }
 
+.slide p:has(> strong:only-child) + :is(p, ul, ol, blockquote) {
+    margin-top: clamp(0.55rem, 1.25cqw, 1rem);
+}
+
+.slide :is(h1, h2, h3, h4) + :is(p, ul, ol, blockquote) {
+    margin-top: clamp(0.5rem, 1.15cqw, 0.95rem);
+}
+
 .slide ul,
 .slide ol {
     list-style-position: outside;
@@ -1614,15 +1622,15 @@ body.presenting .slide-stage {
 }
 
 body.presenting .slide h1 {
-    font-size: clamp(2.9rem, 4.55cqw, 5.6rem);
+    font-size: clamp(2.65rem, 4.3cqw, 5.35rem);
 }
 
 body.presenting .slide h2 {
-    font-size: clamp(2.1rem, 3.35cqw, 4.15rem);
+    font-size: clamp(1.85rem, 3.1cqw, 3.9rem);
 }
 
 body.presenting .slide h3 {
-    font-size: clamp(1.42rem, 2.2cqw, 2.75rem);
+    font-size: clamp(1.17rem, 1.95cqw, 2.5rem);
 }
 
 body.presenting .slide p,
@@ -1631,20 +1639,33 @@ body.presenting .slide blockquote {
     font-size: clamp(1.12rem, 1.72cqw, 2.05rem);
 }
 
+body.presenting .slide {
+    gap: clamp(0.45rem, 1.1cqw, 0.9rem);
+}
+
+body.presenting .slide :is(h1, h2, h3, h4, h5, h6) {
+    margin-bottom: clamp(0.65rem, 1.55cqw, 1.3rem);
+}
+
+body.presenting .slide :is(h1, h2, h3, h4) + :is(p, ul, ol, blockquote),
+body.presenting .slide p:has(> strong:only-child) + :is(p, ul, ol, blockquote) {
+    margin-top: clamp(0.75rem, 2cqw, 1.55rem);
+}
+
 body.presenting .slide table {
     font-size: clamp(1.02rem, 1.6cqw, 1.88rem);
 }
 
 body.presenting .slide[data-density="busy"] h1 {
-    font-size: clamp(2.65rem, 4.35cqw, 5.35rem);
+    font-size: clamp(2.4rem, 4.1cqw, 5.1rem);
 }
 
 body.presenting .slide[data-density="busy"] h2 {
-    font-size: clamp(2.05rem, 3.65cqw, 4.35rem);
+    font-size: clamp(1.8rem, 3.4cqw, 4.1rem);
 }
 
 body.presenting .slide[data-density="busy"] h3 {
-    font-size: clamp(1.38rem, 2.18cqw, 2.7rem);
+    font-size: clamp(1.13rem, 1.93cqw, 2.45rem);
 }
 
 body.presenting .slide[data-density="busy"] p,
@@ -1705,7 +1726,7 @@ body.presenting .slide .mermaid svg {
 
 body.presenting .slide-layout-title h1:first-child,
 body.presenting .slide-layout-title h2:first-child {
-    font-size: clamp(3.1rem, 5cqw, 5.8rem);
+    font-size: clamp(2.85rem, 4.75cqw, 5.55rem);
 }
 
 body.presenting .slide-layout-title p {
