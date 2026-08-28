@@ -595,6 +595,8 @@ a {
 }
 
 .slide-stage {
+    --stage-pad: clamp(1.4rem, 4cqw, 4.75rem);
+    position: relative;
     width: min(100%, 960px);
     aspect-ratio: 16 / 9;
     container-type: inline-size;
@@ -603,7 +605,7 @@ a {
     color: var(--stage-ink);
     border: 1px solid rgba(34, 31, 26, 0.06);
     box-shadow: var(--shadow-lg);
-    padding: clamp(1.4rem, 4cqw, 4.75rem);
+    padding: var(--stage-pad);
     overflow: hidden;
 }
 
@@ -627,6 +629,45 @@ a {
     --stage-muted: #3a6358;
     --stage-accent: #8ecebe;
     font-family: "Sora", var(--font-sans);
+}
+
+.slide-stage[data-theme="hypepedia"] .slide,
+.slide-thumb-stage[data-theme="hypepedia"] .slide {
+    position: relative;
+    z-index: 1;
+}
+
+.hypepedia-chrome {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: var(--stage-pad);
+    box-sizing: border-box;
+    color: var(--stage-ink);
+    font-family: "Sora", var(--font-sans);
+    pointer-events: none;
+    user-select: none;
+}
+
+.hypepedia-chrome-brand,
+.hypepedia-chrome-tagline {
+    margin: 0;
+    color: inherit;
+    font-size: clamp(0.64rem, 1.28cqw, 0.9rem);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.hypepedia-chrome-brand strong,
+.hypepedia-chrome-tagline strong {
+    font-weight: 700;
 }
 
 .slide-stage[data-theme="cobalt"],
@@ -793,7 +834,8 @@ a {
     transform-origin: top left;
     pointer-events: none;
     user-select: none;
-    padding: clamp(1.4rem, 4cqw, 4.75rem);
+    --stage-pad: clamp(1.4rem, 4cqw, 4.75rem);
+    padding: var(--stage-pad);
     background: var(--stage-bg), var(--panel);
     color: var(--stage-ink);
     overflow: hidden;
