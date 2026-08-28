@@ -1,0 +1,37 @@
+index.html
+  s_ac6ac481af9923::t_968860d77fe366 15
+  s_ac6ac481af9923::t_251efe6849d811 600
+app.js
+  s_ac6ac481af9923::t_50cb5ddb9f4019 245
+  s_ac6ac481af9923::t_c7b137163d96ca 225
+  s_ac6ac481af9923::t_29fd9a6a732bfe 372
+  s_ac6ac481af9923::t_ed2151146c8110 648
+  s_ac6ac481af9923::t_2132c3dbe5095f 213-223
+styles.css
+  s_ac6ac481af9923::t_6ca0468cbf672e 608
+  s_ac6ac481af9923::t_716f07b2589450 642,649
+  s_ac6ac481af9923::t_03db6a952506d6 598
+  s_ac6ac481af9923::t_f0c836ee943428 838
+  s_ac6ac481af9923::t_adf5c14c748b5c 634-639,643
+  s_ac6ac481af9923::t_4fcd07860c2d2d 648
+  s_ac6ac481af9923::t_2f89ad90a960fa 837
+  s_ac6ac481af9923::t_a0849e21b6716b 646,660,663-665
+  s_ac6ac481af9923::t_bc9aed095b7951 599
+  s_ac6ac481af9923::t_c3f26cc7e28983 640-641,644-645,647,650-659,661-662,666-672
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "d29736effa14aee6576f50dc717a8fb3d4a2b75d",
+  "prompts": {},
+  "sessions": {
+    "s_ac6ac481af9923": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d1dda4da-0484-4f52-b700-0a65be9c3f86",
+        "model": "grok-4.6"
+      },
+      "human_author": "Septian. <53956727+swidaryanto@users.noreply.github.com>"
+    }
+  }
+}
