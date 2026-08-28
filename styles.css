@@ -869,7 +869,7 @@ a {
 .slide li,
 .slide blockquote {
     font-size: clamp(0.9rem, 1.14cqw, 1.44rem);
-    line-height: 1.4;
+    line-height: 1.55;
 }
 
 .slide p,
@@ -889,7 +889,7 @@ a {
 }
 
 .slide li + li {
-    margin-top: 0.22rem;
+    margin-top: 0.4rem;
 }
 
 .slide pre {
@@ -1169,7 +1169,7 @@ a {
 .slide[data-density="busy"] li,
 .slide[data-density="busy"] blockquote {
     font-size: clamp(0.78rem, 1cqw, 1.25rem);
-    line-height: 1.32;
+    line-height: 1.5;
 }
 
 .slide[data-density="busy"] pre {
@@ -1217,7 +1217,7 @@ a {
 .slide[data-density="crowded"] li,
 .slide[data-density="crowded"] blockquote {
     font-size: clamp(0.68rem, 0.86cqw, 1.08rem);
-    line-height: 1.24;
+    line-height: 1.4;
 }
 
 .slide[data-density="crowded"] p,
@@ -1230,7 +1230,7 @@ a {
 }
 
 .slide[data-density="crowded"] li + li {
-    margin-top: 0.12rem;
+    margin-top: 0.28rem;
 }
 
 .slide[data-density="crowded"] pre {

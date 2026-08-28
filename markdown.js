@@ -516,7 +516,18 @@ function splitDenseContent(content) {
   return refinedChunks.length > 1 ? refinedChunks : [content];
 }
 
+function chunkHasSplittableTable(chunk) {
+  const lines = chunk.replace(/\r\n/g, "\n").split("\n");
+  const separatorIndex = lines.findIndex((line) => isTableSeparator(line));
+  return separatorIndex > 0 && lines.length > separatorIndex + 5;
+}
+
 function splitOversizedChunk(chunk) {
+  // Keep one `---` section as one slide unless a table is too tall to fit.
+  if (!chunkHasSplittableTable(chunk)) {
+    return [chunk];
+  }
+
   if (getContentDensityScore(chunk) <= AUTO_SPLIT_THRESHOLD) {
     return [chunk];
   }
@@ -824,7 +835,7 @@ function getContentDensityScore(markdown) {
 }
 
 function getDensityLabel(score) {
-  if (score > 160) {
+  if (score > 240) {
     return "crowded";
   }
   if (score > 95) {
