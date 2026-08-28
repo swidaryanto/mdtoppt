@@ -210,8 +210,19 @@ function updateSpeakerNotes(slide) {
 
 /* ── Render ───────────────────────────────────────────────────── */
 
+function themeChromeMarkup(theme) {
+  if (theme !== "hypepedia") {
+    return "";
+  }
+
+  return `<div class="hypepedia-chrome" aria-hidden="true">
+    <p class="hypepedia-chrome-brand"><strong>Hypefast</strong> Indonesia</p>
+    <p class="hypepedia-chrome-tagline">Building <strong>Brands</strong> of Tomorrow</p>
+  </div>`;
+}
+
 function renderEmptyStage() {
-  elements.slideStage.innerHTML = getOnboardingMarkup();
+  elements.slideStage.innerHTML = `${themeChromeMarkup(state.globalTheme)}${getOnboardingMarkup()}`;
   elements.slidePosition.textContent = "0 / 0";
   elements.slideStage.dataset.theme = state.globalTheme;
   updateSpeakerNotes(null);
@@ -231,7 +242,7 @@ function renderStage() {
 
   const slide = state.slides[state.currentIndex];
   elements.slideStage.dataset.theme = slide.theme;
-  elements.slideStage.innerHTML = `<div ${slideFrameAttributes(slide)}>${slide.markup}</div>`;
+  elements.slideStage.innerHTML = `${themeChromeMarkup(slide.theme)}<div ${slideFrameAttributes(slide)}>${slide.markup}</div>`;
   renderMermaidDiagrams(elements.slideStage);
 
   elements.slidePosition.textContent = `${state.currentIndex + 1} / ${state.slides.length}`;
@@ -358,7 +369,7 @@ function renderStrip() {
     const isActive = index === state.currentIndex;
 
     thumbStage.dataset.theme = slide.theme;
-    thumbStage.innerHTML = `<div ${slideFrameAttributes(slide)}>${slide.markup}</div>`;
+    thumbStage.innerHTML = `${themeChromeMarkup(slide.theme)}<div ${slideFrameAttributes(slide)}>${slide.markup}</div>`;
     thumbStage.querySelectorAll(".mermaid").forEach((diagram) => {
       diagram.remove();
     });
@@ -634,6 +645,7 @@ function bindExportEvents() {
       .map(
         (slide) => `
           <article class="slide-stage print-slide" data-theme="${escapeAttribute(slide.theme)}">
+            ${themeChromeMarkup(slide.theme)}
             <div ${slideFrameAttributes(slide)}>
               ${slide.markup}
             </div>
