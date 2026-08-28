@@ -4,7 +4,7 @@ import {
   escapeAttribute,
   parseInlineMarkdown,
   stripInlineMarkdown,
-} from "./markdown.js?v=ui-41";
+} from "./markdown.js?v=ui-42";
 import { exportDeckAsPptx } from "./pptx-export.js?v=ui-41";
 import {
   buildSessionPayload,
