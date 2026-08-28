@@ -1,0 +1,25 @@
+index.html
+  s_ac6ac481af9923::t_7fb68e35a877cf 15
+styles.css
+  s_ac6ac481af9923::t_9d34232a069483 1660,1664,1668
+  s_ac6ac481af9923::t_1918c421ac7ffc 1729
+  s_ac6ac481af9923::t_0ffd3991825246 1625,1629,1633
+  s_ac6ac481af9923::t_21bdaf13889cbe 885-892
+  s_ac6ac481af9923::t_ed139dcd8dd3b7 1642-1654
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.0",
+  "base_commit_sha": "85dbbc5f116bc6d2989cb82ae99f76d34722ac6f",
+  "prompts": {},
+  "sessions": {
+    "s_ac6ac481af9923": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "d1dda4da-0484-4f52-b700-0a65be9c3f86",
+        "model": "grok-4.6"
+      },
+      "human_author": "Septian. <53956727+swidaryanto@users.noreply.github.com>"
+    }
+  }
+}
