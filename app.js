@@ -15,6 +15,10 @@ import {
   updateUrlState,
   writeSessionToStorage,
 } from "./session.js?v=ui-38";
+import {
+  createUploadController,
+  shouldAcceptFileDrag,
+} from "./upload-file.mjs?v=ui-50";
 
 /* ── Element References ───────────────────────────────────────── */
 
@@ -43,6 +47,20 @@ const elements = {
   dropZone: document.querySelector("#drop-zone"),
   exitPresentButton: document.querySelector("#exit-present"),
   appShell: document.querySelector(".app-shell"),
+  openUpload: document.querySelector("#open-upload"),
+  openUploadMenu: document.querySelector("#open-upload-menu"),
+  uploadModal: document.querySelector("#upload-modal"),
+  uploadDialog: document.querySelector("#upload-dialog"),
+  uploadDropPanel: document.querySelector("#upload-drop-panel"),
+  uploadDropzone: document.querySelector("#upload-dropzone"),
+  uploadError: document.querySelector("#upload-error"),
+  uploadLoadingPanel: document.querySelector("#upload-loading-panel"),
+  uploadLoadingName: document.querySelector("#upload-loading-name"),
+  uploadConfirmPanel: document.querySelector("#upload-confirm-panel"),
+  uploadConfirmFile: document.querySelector("#upload-confirm-file"),
+  uploadReplace: document.querySelector("#upload-replace"),
+  uploadCancel: document.querySelector("#upload-cancel"),
+  appToast: document.querySelector("#app-toast"),
 };
 
 /* ── State ────────────────────────────────────────────────────── */
@@ -182,7 +200,7 @@ function getOnboardingMarkup() {
           <button class="btn btn-primary" type="button" data-empty-load-sample>
             Load sample
           </button>
-          <label class="btn" for="markdown-file">Upload <code>.md</code></label>
+          <button class="btn" type="button" data-empty-upload>Upload <code>.md</code></button>
         </div>
       </div>
     </div>
@@ -414,11 +432,8 @@ function render() {
 
 /* ── File Loading ─────────────────────────────────────────────── */
 
-async function loadMarkdownFile(file) {
-  if (!file) {
-    return;
-  }
-  elements.markdownInput.value = await file.text();
+function applyMarkdownText(text) {
+  elements.markdownInput.value = text;
   state.currentIndex = 0;
   render();
   setMobileView("preview");
@@ -566,12 +581,6 @@ function initDropdowns() {
 
 function bindEditorEvents() {
   elements.markdownInput.addEventListener("input", render);
-
-  elements.fileInput.addEventListener("change", async (event) => {
-    const [file] = event.target.files;
-    await loadMarkdownFile(file);
-    elements.fileInput.value = "";
-  });
 
   elements.sessionFileInput.addEventListener("change", async (event) => {
     const [file] = event.target.files;
@@ -766,7 +775,7 @@ function bindKeyboardShortcuts() {
     if (isOpenMarkdownShortcut(event)) {
       event.preventDefault();
       if (!event.repeat) {
-        elements.fileInput.click();
+        openUploadModal();
       }
       return;
     }
@@ -842,6 +851,10 @@ function bindEmptyStageActions() {
     if (event.target.closest("[data-empty-load-sample]")) {
       elements.loadSampleButton.click();
     }
+    const uploadButton = event.target.closest("[data-empty-upload]");
+    if (uploadButton) {
+      openUploadModal(uploadButton);
+    }
   });
 }
 
@@ -867,35 +880,311 @@ function initMobileViewTabs() {
   setMobileView("preview");
 }
 
-/* ── Drop Zone ────────────────────────────────────────────────── */
+/* ── Upload modal ─────────────────────────────────────────────── */
 
-function bindDropZoneEvents() {
-  let dragCounter = 0;
+let openUploadModal = () => {};
+let toastTimer = 0;
+let focusedUploadMode = null;
+let lastUploadFocus = null;
+let suppressDropzoneClick = false;
+let internalFileDrag = false;
 
-  elements.dropZone.addEventListener("dragenter", (event) => {
-    event.preventDefault();
-    dragCounter++;
-    elements.dropZone.classList.add("drag-over");
+function announceStatus(message) {
+  const toast = elements.appToast;
+  if (!toast || !message) return;
+  window.clearTimeout(toastTimer);
+  toast.hidden = true;
+  toast.textContent = "";
+  window.requestAnimationFrame(() => {
+    toast.hidden = false;
+    toast.textContent = message;
+    toastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 4000);
+  });
+}
+
+async function readMarkdownFile(file) {
+  if (!file || typeof file.text !== "function") {
+    throw new Error("unreadable");
+  }
+  const text = await file.text();
+  if (typeof text !== "string") {
+    throw new Error("unreadable");
+  }
+  return text;
+}
+
+function getUploadFocusable() {
+  return [...elements.uploadDialog.querySelectorAll("button, [href], input, select, textarea")].filter(
+    (element) => {
+      if (element.disabled) return false;
+      if (element.tabIndex < 0) return false;
+      if (element.closest("[hidden]")) return false;
+      return true;
+    },
+  );
+}
+
+function focusUploadMode(mode) {
+  if (focusedUploadMode === mode) return;
+  focusedUploadMode = mode;
+  if (mode === "confirm") {
+    elements.uploadCancel.focus();
+  } else if (mode === "loading") {
+    elements.uploadDialog.querySelector("[data-upload-close]").focus();
+  } else {
+    elements.uploadDropzone.focus();
+  }
+}
+
+function syncUploadView(uploadState, { closeOnSuccess = false } = {}) {
+  const busy = uploadState.mode === "loading";
+  elements.uploadDialog.setAttribute("aria-busy", String(busy));
+  elements.uploadDropPanel.hidden =
+    uploadState.mode === "confirm" || uploadState.mode === "loading";
+  elements.uploadLoadingPanel.hidden = !busy;
+  elements.uploadConfirmPanel.hidden = uploadState.mode !== "confirm";
+  elements.uploadLoadingName.textContent = uploadState.loadingName || "";
+  elements.uploadConfirmFile.textContent = uploadState.pendingName || "";
+
+  if (uploadState.mode === "error" && uploadState.error) {
+    elements.uploadError.hidden = true;
+    elements.uploadError.textContent = "";
+    elements.uploadError.hidden = false;
+    elements.uploadError.textContent = uploadState.error.message;
+  } else {
+    elements.uploadError.hidden = true;
+    elements.uploadError.textContent = "";
+  }
+
+  if (uploadState.mode === "success" && closeOnSuccess) {
+    closeUploadModal();
+    return;
+  }
+
+  if (!elements.uploadModal.hidden) {
+    focusUploadMode(uploadState.mode);
+  }
+}
+
+function closeUploadModal() {
+  if (elements.uploadModal.hidden) return;
+  uploadController.abort();
+  elements.uploadModal.hidden = true;
+  elements.appShell.inert = false;
+  if (elements.exitPresentButton) elements.exitPresentButton.inert = false;
+  elements.openUpload.setAttribute("aria-expanded", "false");
+  elements.uploadDropzone.classList.remove("is-dragover");
+  focusedUploadMode = null;
+
+  const candidate =
+    lastUploadFocus && document.contains(lastUploadFocus)
+      ? lastUploadFocus
+      : elements.openUpload;
+  const blocked = candidate.closest?.("[inert]");
+  const fallback = document.body.classList.contains("presenting")
+    ? elements.exitPresentButton || elements.openUpload
+    : elements.openUpload;
+  (blocked ? fallback : candidate).focus();
+}
+
+function bindUploadModal() {
+  openUploadModal = (opener) => {
+    if (!elements.uploadModal.hidden) {
+      focusedUploadMode = null;
+      focusUploadMode(uploadController.getState().mode);
+      return;
+    }
+
+    const explicit = opener instanceof HTMLElement ? opener : null;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    lastUploadFocus = explicit || active || elements.openUpload;
+    uploadController.abort();
+    focusedUploadMode = null;
+    elements.uploadModal.hidden = false;
+    elements.appShell.inert = true;
+    if (elements.exitPresentButton) elements.exitPresentButton.inert = true;
+    elements.openUpload.setAttribute("aria-expanded", "true");
+    elements.uploadDropzone.classList.remove("is-dragover");
+    syncUploadView(uploadController.getState());
+  };
+
+  const ingestMarkdownFile = async (file, opener) => {
+    if (!file) return;
+    elements.uploadDropzone.classList.remove("is-dragover");
+    if (elements.uploadModal.hidden) openUploadModal(opener);
+    const uploadState = await uploadController.receiveFile(file);
+    syncUploadView(uploadState, { closeOnSuccess: true });
+  };
+
+  elements.openUpload.addEventListener("click", () => {
+    openUploadModal(elements.openUpload);
   });
 
-  elements.dropZone.addEventListener("dragover", (event) => {
-    event.preventDefault();
+  elements.openUploadMenu.addEventListener("click", () => {
+    openUploadModal(elements.openUploadMenu);
   });
 
-  elements.dropZone.addEventListener("dragleave", (event) => {
-    dragCounter--;
-    if (dragCounter === 0) {
-      elements.dropZone.classList.remove("drag-over");
+  elements.uploadModal.addEventListener("click", (event) => {
+    if (event.target.closest("[data-upload-close]")) closeUploadModal();
+  });
+
+  elements.uploadDropzone.addEventListener("click", () => {
+    if (suppressDropzoneClick || uploadController.getState().mode === "loading") {
+      suppressDropzoneClick = false;
+      return;
+    }
+    elements.fileInput.click();
+  });
+
+  elements.fileInput.addEventListener("change", () => {
+    const [file] = elements.fileInput.files || [];
+    elements.fileInput.value = "";
+    if (!file) {
+      if (!elements.uploadModal.hidden) elements.uploadDropzone.focus();
+      return;
+    }
+    ingestMarkdownFile(file).finally(() => {
+      if (document.activeElement !== elements.fileInput) return;
+      if (elements.uploadModal.hidden) {
+        const back =
+          lastUploadFocus && document.contains(lastUploadFocus)
+            ? lastUploadFocus
+            : elements.openUpload;
+        back.focus();
+        return;
+      }
+      focusedUploadMode = null;
+      focusUploadMode(uploadController.getState().mode);
+    });
+  });
+
+  elements.uploadCancel.addEventListener("click", () => {
+    focusedUploadMode = null;
+    syncUploadView(uploadController.cancelReplace());
+  });
+
+  elements.uploadReplace.addEventListener("click", () => {
+    uploadController.commit().then((uploadState) => {
+      syncUploadView(uploadState, { closeOnSuccess: true });
+    });
+  });
+
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (elements.uploadModal.hidden) return;
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeUploadModal();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = getUploadFocusable();
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !elements.uploadDialog.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !elements.uploadDialog.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    },
+    true,
+  );
+
+  // External file drops are accepted anywhere in the window. Drags that start
+  // inside the page set internalFileDrag and are ignored, so editor text
+  // drags keep native behavior. The highlight tracks dragover on the open
+  // dropzone only — a full-window overlay flickers as the pointer crosses children.
+  document.addEventListener(
+    "dragstart",
+    () => {
+      internalFileDrag = true;
+    },
+    true,
+  );
+
+  document.addEventListener("dragend", () => {
+    internalFileDrag = false;
+    elements.uploadDropzone.classList.remove("is-dragover");
+  });
+
+  document.addEventListener(
+    "dragover",
+    (event) => {
+      if (
+        !shouldAcceptFileDrag({
+          types: event.dataTransfer?.types,
+          internalDrag: internalFileDrag,
+        })
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+      if (elements.uploadModal.hidden) return;
+      const over =
+        event.target instanceof Element &&
+        Boolean(event.target.closest("#upload-dropzone"));
+      elements.uploadDropzone.classList.toggle("is-dragover", over);
+    },
+    true,
+  );
+
+  document.addEventListener("dragleave", (event) => {
+    if (event.target === document.documentElement && event.relatedTarget == null) {
+      elements.uploadDropzone.classList.remove("is-dragover");
     }
   });
 
-  elements.dropZone.addEventListener("drop", async (event) => {
-    dragCounter = 0;
-    elements.dropZone.classList.remove("drag-over");
-    const [file] = event.dataTransfer.files;
-    await loadMarkdownFile(file);
-  });
+  document.addEventListener(
+    "drop",
+    (event) => {
+      const accept = shouldAcceptFileDrag({
+        types: event.dataTransfer?.types,
+        internalDrag: internalFileDrag,
+      });
+      internalFileDrag = false;
+      elements.uploadDropzone.classList.remove("is-dragover");
+      if (!accept) return;
+      event.preventDefault();
+      suppressDropzoneClick = true;
+      window.setTimeout(() => {
+        suppressDropzoneClick = false;
+      }, 100);
+      const opener = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : elements.openUpload;
+      const [file] = event.dataTransfer.files || [];
+      ingestMarkdownFile(file, opener);
+    },
+    true,
+  );
 }
+
+const uploadController = createUploadController({
+  getEditorValue: () => elements.markdownInput.value,
+  applyMarkdown: applyMarkdownText,
+  readFile: readMarkdownFile,
+  announce: announceStatus,
+  onState: (uploadState) => syncUploadView(uploadState),
+  yieldToPaint: () =>
+    new Promise((resolve) => {
+      window.requestAnimationFrame(() => resolve());
+    }),
+});
 
 /* ── Toast Live Region ────────────────────────────────────────── */
 
@@ -988,7 +1277,7 @@ function init() {
   bindHelpToggle();
   bindEmptyStageActions();
   initMobileViewTabs();
-  bindDropZoneEvents();
+  bindUploadModal();
   initResizeHandle();
   restoreInitialSession();
   render();
