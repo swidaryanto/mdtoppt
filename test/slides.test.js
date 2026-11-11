@@ -147,30 +147,76 @@ describe("speaker notes", () => {
     assert.equal(slide.title, "Slide 1");
   });
 
-  test("uses only the first notes block and deletes any later block from the body", () => {
+  test("joins every notes block on a slide in order", () => {
     const [slide] = buildSlides("# Title\n\nBody\n\n:::notes\nFirst.\n:::\n\nMore\n\n:::notes\nSecond.\n:::");
 
-    assert.equal(slide.notes, "First.");
-    assert.equal(slide.content.includes("Second"), false);
-    assert.equal(slide.html.includes("Second"), false);
+    assert.equal(slide.notes, "First.\nSecond.");
+    assert.equal(slide.content.includes("First."), false);
+    assert.equal(slide.content.includes("Second."), false);
+    assert.equal(slide.html.includes("First."), false);
+    assert.equal(slide.html.includes("Second."), false);
     assert.match(slide.content, /More/);
+    assert.match(slide.html, /More/);
   });
 
-  test("ignores a closing notes fence that has trailing spaces when body text follows", () => {
+  test("closes a notes block when ::: has trailing spaces", () => {
     const [slide] = buildSlides("# Title\n\n:::notes\nSay this.\n::: \n\nBody after");
 
-    assert.equal(slide.notes, "");
-    assert.match(slide.content, /Say this\./);
+    assert.equal(slide.notes, "Say this.");
+    assert.equal(slide.content.includes("Say this."), false);
+    assert.equal(slide.html.includes("Say this."), false);
+    assert.match(slide.content, /Body after/);
     assert.match(slide.html, /Body after/);
   });
 
-  test("treats a notes example inside a code fence as real speaker notes", () => {
+  test("leaves a notes example inside a code fence in the slide body", () => {
     const [slide] = buildSlides("# Demo\n\n```\n:::notes\nexample\n:::\n```");
 
-    assert.equal(slide.notes, "example");
+    assert.equal(slide.notes, "");
     assert.equal(slide.blocks[1].type, "code");
-    assert.equal(slide.blocks[1].text, "");
-    assert.equal(slide.content.includes("example"), false);
+    assert.equal(slide.blocks[1].text, ":::notes\nexample\n:::");
+    assert.equal(slide.content.includes("example"), true);
+    assert.equal(slide.html, "<h1>Demo</h1><pre><code>:::notes\nexample\n:::</code></pre>");
+  });
+
+  test("closes a notes block when ::: has trailing tabs", () => {
+    const [slide] = buildSlides("# Title\n\n:::notes\nTabbed.\n:::\t");
+
+    assert.equal(slide.notes, "Tabbed.");
+    assert.equal(slide.content, "# Title");
+    assert.equal(slide.html, "<h1>Title</h1>");
+  });
+
+  test("joins three notes blocks in source order", () => {
+    const [slide] = buildSlides(
+      "# Title\n\n:::notes\nOne.\n:::\n\nKeep\n\n:::notes\nTwo.\nStill two.\n:::\n\nMiddle\n\n:::notes\nThree.\n:::",
+    );
+
+    assert.equal(slide.notes, "One.\nTwo.\nStill two.\nThree.");
+    assert.match(slide.content, /Keep[\s\S]*Middle/);
+    assert.equal(slide.content.includes("One."), false);
+    assert.equal(slide.content.includes("Still two."), false);
+    assert.equal(slide.content.includes("Three."), false);
+    assert.match(slide.html, /Keep/);
+    assert.match(slide.html, /Middle/);
+    assert.equal(slide.html.includes("One."), false);
+  });
+
+  test("ignores notes markers inside backtick and tilde fences", () => {
+    const [slide] = buildSlides(
+      "# Demo\n\n```md\n:::notes\nexample\n:::\n```\n\n~~~js\n:::notes\nstill code\n:::\n~~~\n\n:::notes\nReal note.\n:::",
+    );
+
+    assert.equal(slide.notes, "Real note.");
+    assert.equal(slide.blocks[1].type, "code");
+    assert.equal(slide.blocks[1].language, "md");
+    assert.equal(slide.blocks[1].text, ":::notes\nexample\n:::");
+    assert.equal(slide.content.includes("example"), true);
+    assert.equal(slide.content.includes("still code"), true);
+    assert.equal(slide.content.includes("Real note."), false);
+    assert.match(slide.html, /<code class="language-md">:::notes\nexample\n:::<\/code>/);
+    assert.match(slide.html, /still code/);
+    assert.equal(slide.html.includes("Real note."), false);
   });
 
   test("an unclosed notes block swallows later separators and stays on the slide", () => {
