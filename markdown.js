@@ -384,13 +384,85 @@ function parseMarkdownContent(markdown) {
   return html.join("");
 }
 
+function lineFenceChar(line) {
+  const trimmed = line.trim();
+  if (trimmed.startsWith("```")) {
+    return "`";
+  }
+  if (trimmed.startsWith("~~~")) {
+    return "~";
+  }
+  return "";
+}
+
+function isNotesOpener(line) {
+  return /^:::notes[ \t]*$/.test(line);
+}
+
+function isNotesCloser(line) {
+  return /^:::[ \t]*$/.test(line);
+}
+
+function splitSpeakerNotes(markdown) {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const kept = [];
+  const noteBlocks = [];
+  let fence = "";
+  let noteLines = null;
+  let noteOpener = "";
+
+  const append = (line) => {
+    if (noteLines) {
+      noteLines.push(line);
+    } else {
+      kept.push(line);
+    }
+  };
+
+  for (const line of lines) {
+    const marker = lineFenceChar(line);
+    if (marker && (!fence || fence === marker)) {
+      fence = fence ? "" : marker;
+      append(line);
+      continue;
+    }
+
+    if (fence) {
+      append(line);
+      continue;
+    }
+
+    if (!noteLines && isNotesOpener(line)) {
+      noteOpener = line;
+      noteLines = [];
+      continue;
+    }
+
+    if (noteLines && isNotesCloser(line)) {
+      noteBlocks.push(noteLines.join("\n").trim());
+      noteLines = null;
+      continue;
+    }
+
+    append(line);
+  }
+
+  if (noteLines) {
+    kept.push(noteOpener, ...noteLines);
+  }
+
+  return {
+    notes: noteBlocks.join("\n").trim(),
+    content: kept.join("\n").trim(),
+  };
+}
+
 function parseSpeakerNotes(markdown) {
-  const notesMatch = markdown.match(/(?:^|\n):::notes\s*\n([\s\S]*?)\n:::(?=\n|$)/);
-  return notesMatch ? notesMatch[1].trim() : "";
+  return splitSpeakerNotes(markdown).notes;
 }
 
 function removeSpeakerNotes(markdown) {
-  return markdown.replace(/(?:^|\n):::notes\s*\n[\s\S]*?\n:::(?=\n|$)/g, "\n").trim();
+  return splitSpeakerNotes(markdown).content;
 }
 
 function parseSlideConfig(markdown) {
