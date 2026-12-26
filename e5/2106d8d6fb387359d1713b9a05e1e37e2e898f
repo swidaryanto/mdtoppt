@@ -1,0 +1,16 @@
+markdown.js
+  h_8e0af30467bb3c 89,94-100,102,107,113,213,306-310,392-409,662,673-675,677,683-688,766-769
+test/slides.test.js
+  h_8e0af30467bb3c 105-134,244-246,251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e52106d8d6fb387359d1713b9a05e1e37e2e898f",
+  "prompts": {},
+  "humans": {
+    "h_8e0af30467bb3c": {
+      "author": "Septian. <53956727+swidaryanto@users.noreply.github.com>"
+    }
+  }
+}
