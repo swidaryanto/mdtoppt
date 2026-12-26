@@ -7,7 +7,6 @@ import {
 
 const HEADING_PATTERN = /^#{1,6}\s/;
 const BLOCKQUOTE_PATTERN = /^>\s?/;
-const CODE_FENCE_PATTERN = /^```/;
 const HORIZONTAL_RULE_PATTERN = /^(-{3,}|\*{3,}|_{3,})$/;
 const INLINE_IMAGE_PATTERN = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^)]*\))+)(?:\s+"([^"]+)")?\)/;
 const INLINE_IMAGE_GLOBAL_PATTERN = /!\[([^\]]*)\]\(((?:[^()\s]+|\([^)]*\))+)(?:\s+"([^"]+)")?\)/g;
@@ -87,25 +86,31 @@ function splitSlides(markdown) {
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   const slides = [];
   let buffer = [];
-  let inCodeBlock = false;
+  let fence = "";
   let inNotesBlock = false;
 
   lines.forEach((line, index) => {
     const trimmed = line.trim();
+    const marker = lineFenceChar(line);
 
-    if (CODE_FENCE_PATTERN.test(trimmed)) {
-      inCodeBlock = !inCodeBlock;
+    if (marker && (!fence || fence === marker)) {
+      fence = fence ? "" : marker;
       buffer.push(line);
       return;
     }
 
-    if (!inCodeBlock && trimmed === ":::notes") {
+    if (fence) {
+      buffer.push(line);
+      return;
+    }
+
+    if (trimmed === ":::notes") {
       inNotesBlock = true;
       buffer.push(line);
       return;
     }
 
-    if (!inCodeBlock && inNotesBlock && trimmed === ":::") {
+    if (inNotesBlock && trimmed === ":::") {
       inNotesBlock = false;
       buffer.push(line);
       return;
@@ -114,7 +119,6 @@ function splitSlides(markdown) {
     const previousLine = index > 0 ? lines[index - 1].trim() : "";
     const nextLine = index < lines.length - 1 ? lines[index + 1].trim() : "";
     const canSplit =
-      !inCodeBlock &&
       !inNotesBlock &&
       trimmed === "---" &&
       (!previousLine || index === 0) &&
@@ -206,7 +210,7 @@ function isMarkdownBlockBoundary(lines, index, { stopOnImage = false } = {}) {
   if (
     HEADING_PATTERN.test(trimmed) ||
     BLOCKQUOTE_PATTERN.test(trimmed) ||
-    CODE_FENCE_PATTERN.test(trimmed) ||
+    Boolean(lineFenceChar(trimmed)) ||
     HORIZONTAL_RULE_PATTERN.test(trimmed) ||
     isListItem(lines[index]) ||
     Boolean(parseTable(lines, index))
@@ -299,21 +303,11 @@ function parseMarkdownContent(markdown) {
       continue;
     }
 
-    if (CODE_FENCE_PATTERN.test(trimmed)) {
-      const language = trimmed.slice(3).trim().toLowerCase();
-      const codeBuffer = [];
-      index += 1;
-
-      while (index < lines.length && !CODE_FENCE_PATTERN.test(lines[index].trim())) {
-        codeBuffer.push(lines[index]);
-        index += 1;
-      }
-
-      if (index < lines.length) {
-        index += 1;
-      }
-
-      const code = codeBuffer.join("\n");
+    if (lineFenceChar(trimmed)) {
+      const fenced = readFencedCode(lines, index);
+      index = fenced.nextIndex;
+      const language = fenced.language.toLowerCase();
+      const code = fenced.text;
 
       if (language === "mermaid") {
         html.push(`<div class="mermaid">${escapeHtml(code)}</div>`);
@@ -393,6 +387,24 @@ function lineFenceChar(line) {
     return "~";
   }
   return "";
+}
+
+function readFencedCode(lines, startIndex) {
+  const fenceChar = lineFenceChar(lines[startIndex]);
+  const language = lines[startIndex].trim().slice(3).trim();
+  const codeLines = [];
+  let index = startIndex + 1;
+
+  while (index < lines.length && lineFenceChar(lines[index]) !== fenceChar) {
+    codeLines.push(lines[index]);
+    index += 1;
+  }
+
+  if (index < lines.length) {
+    index += 1;
+  }
+
+  return { language, text: codeLines.join("\n"), nextIndex: index };
 }
 
 function isNotesOpener(line) {
@@ -647,7 +659,7 @@ function splitOversizedChunk(chunk) {
 function splitIntoMarkdownBlocks(lines) {
   const blocks = [];
   let current = [];
-  let inCodeBlock = false;
+  let fence = "";
 
   function pushCurrent() {
     const block = current.join("\n").trim();
@@ -658,16 +670,22 @@ function splitIntoMarkdownBlocks(lines) {
   }
 
   lines.forEach((line) => {
-    if (CODE_FENCE_PATTERN.test(line.trim())) {
-      inCodeBlock = !inCodeBlock;
+    const marker = lineFenceChar(line);
+    if (marker && (!fence || fence === marker)) {
+      fence = fence ? "" : marker;
       current.push(line);
-      if (!inCodeBlock) {
+      if (!fence) {
         pushCurrent();
       }
       return;
     }
 
-    if (!inCodeBlock && !line.trim()) {
+    if (fence) {
+      current.push(line);
+      return;
+    }
+
+    if (!line.trim()) {
       pushCurrent();
       return;
     }
@@ -745,18 +763,10 @@ function parseMarkdownForExport(markdown) {
       continue;
     }
 
-    if (CODE_FENCE_PATTERN.test(trimmed)) {
-      const language = trimmed.slice(3).trim();
-      const codeLines = [];
-      index += 1;
-      while (index < lines.length && !CODE_FENCE_PATTERN.test(lines[index].trim())) {
-        codeLines.push(lines[index]);
-        index += 1;
-      }
-      if (index < lines.length) {
-        index += 1;
-      }
-      blocks.push({ type: "code", language, text: codeLines.join("\n") });
+    if (lineFenceChar(trimmed)) {
+      const fenced = readFencedCode(lines, index);
+      index = fenced.nextIndex;
+      blocks.push({ type: "code", language: fenced.language, text: fenced.text });
       continue;
     }
 
