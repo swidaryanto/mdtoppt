@@ -102,6 +102,36 @@ describe("slide separators", () => {
     assert.match(slides[0].blocks[0].text, /# After/);
     assert.equal(slides[0].title, "After");
   });
+
+  test("does not split on --- inside a tilde fence", () => {
+    const slides = buildSlides("~~~js\nconst rule = \"---\";\n\n---\n\nstill code\n~~~\n\n---\n\n# After");
+
+    assert.equal(slides.length, 2);
+    assert.equal(slides[0].blocks[0].type, "code");
+    assert.equal(slides[0].blocks[0].language, "js");
+    assert.match(slides[0].blocks[0].text, /still code/);
+    assert.equal(slides[0].html, "<pre><code class=\"language-js\">const rule = \"---\";\n\n---\n\nstill code</code></pre>");
+    assert.equal(slides[1].title, "After");
+  });
+
+  test("an unclosed tilde fence swallows later separators", () => {
+    const slides = buildSlides("~~~\ncode\n\n---\n\n# After");
+
+    assert.equal(slides.length, 1);
+    assert.equal(slides[0].blocks.length, 1);
+    assert.equal(slides[0].blocks[0].type, "code");
+    assert.match(slides[0].blocks[0].text, /# After/);
+    assert.equal(slides[0].title, "After");
+  });
+
+  test("keeps a nested opposite fence inside the outer code block", () => {
+    const [slide] = buildSlides("```\n~~~\ninner\n~~~\n```");
+
+    assert.equal(slide.blocks.length, 1);
+    assert.equal(slide.blocks[0].type, "code");
+    assert.equal(slide.blocks[0].text, "~~~\ninner\n~~~");
+    assert.equal(slide.html, "<pre><code>~~~\ninner\n~~~</code></pre>");
+  });
 });
 
 describe("speaker notes", () => {
@@ -211,11 +241,14 @@ describe("speaker notes", () => {
     assert.equal(slide.blocks[1].type, "code");
     assert.equal(slide.blocks[1].language, "md");
     assert.equal(slide.blocks[1].text, ":::notes\nexample\n:::");
+    assert.equal(slide.blocks[2].type, "code");
+    assert.equal(slide.blocks[2].language, "js");
+    assert.equal(slide.blocks[2].text, ":::notes\nstill code\n:::");
     assert.equal(slide.content.includes("example"), true);
     assert.equal(slide.content.includes("still code"), true);
     assert.equal(slide.content.includes("Real note."), false);
     assert.match(slide.html, /<code class="language-md">:::notes\nexample\n:::<\/code>/);
-    assert.match(slide.html, /still code/);
+    assert.match(slide.html, /<code class="language-js">:::notes\nstill code\n:::<\/code>/);
     assert.equal(slide.html.includes("Real note."), false);
   });
 
