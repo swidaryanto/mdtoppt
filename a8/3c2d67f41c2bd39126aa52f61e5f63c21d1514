@@ -1,0 +1,16 @@
+package.json
+  h_fb0c6fe8414d81 6
+test/session.test.js
+  h_fb0c6fe8414d81 1-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a83c2d67f41c2bd39126aa52f61e5f63c21d1514",
+  "prompts": {},
+  "humans": {
+    "h_fb0c6fe8414d81": {
+      "author": "septianwidar <septian@hypefast.id>"
+    }
+  }
+}
