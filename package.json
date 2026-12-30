@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --import ./test/register.js --test test/slides.test.js test/pptx-export.test.js"
+    "test": "node --import ./test/register.js --test test/slides.test.js test/pptx-export.test.js test/session.test.js"
   },
   "devDependencies": {
     "pptxgenjs": "^4.0.1"
