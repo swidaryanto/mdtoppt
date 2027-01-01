@@ -25,6 +25,15 @@ export function escapeAttribute(value) {
   return escapeHtml(value).replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
+// parseInlineMarkdown escapes the whole string first, so link and image
+// captures arrive as HTML. Decode them before sanitizing or escaping again.
+function unescapeHtml(value) {
+  return String(value)
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
 function sanitizeUrl(value) {
   const trimmed = String(value || "").trim();
 
@@ -51,8 +60,8 @@ function sanitizeUrl(value) {
 }
 
 function renderLink(label, rawUrl) {
-  const safeUrl = sanitizeUrl(rawUrl);
-  const safeLabel = parseInlineMarkdown(label);
+  const safeUrl = sanitizeUrl(unescapeHtml(rawUrl));
+  const safeLabel = parseInlineMarkdown(unescapeHtml(label));
 
   if (!safeUrl) {
     return safeLabel;
@@ -62,14 +71,16 @@ function renderLink(label, rawUrl) {
 }
 
 function renderImage(altText, rawUrl, title = "") {
-  const safeUrl = sanitizeUrl(rawUrl);
+  const decodedAlt = unescapeHtml(altText);
+  const decodedTitle = unescapeHtml(title);
+  const safeUrl = sanitizeUrl(unescapeHtml(rawUrl));
 
   if (!safeUrl) {
-    return `<span class="inline-image-fallback">${escapeHtml(altText || "Image")}</span>`;
+    return `<span class="inline-image-fallback">${escapeHtml(decodedAlt || "Image")}</span>`;
   }
 
-  const alt = escapeAttribute(altText || "");
-  const titleAttribute = title ? ` title="${escapeAttribute(title)}"` : "";
+  const alt = escapeAttribute(decodedAlt || "");
+  const titleAttribute = decodedTitle ? ` title="${escapeAttribute(decodedTitle)}"` : "";
   return `<img src="${escapeAttribute(safeUrl)}" alt="${alt}"${titleAttribute} loading="lazy" />`;
 }
 
